@@ -23,3 +23,13 @@ body {
 .nav-link:hover { background: #374151; color: #fff; }
 .nav-link.active { background: #2563eb; color: #fff; }
 .content { flex: 1; padding: 32px; }
+.muted { color: #6b7280; font-size: 14px; }
+.btn {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+}
+.btn:hover { background: #1d4ed8; }
