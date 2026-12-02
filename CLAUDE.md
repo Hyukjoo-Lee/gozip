@@ -200,3 +200,7 @@ npm run dev      # http://localhost:3000
    3. 바뀐 내용을 보고 commit 메시지를 한글로 작성해서 `git commit`
    4. `git push`
 4. "업데이트"라고 하면 main 브랜치를 받아온다(`git pull origin main`).
+5. "켜기"라고 하면 백엔드(8080)와 프론트엔드(3000)를 켠다(`run.bat`). 이미 켜져 있는 쪽은 그대로 둔다.
+   - 다 켜지면 화면 주소(http://localhost:3000)와 백엔드 연결 확인(http://localhost:8080/api/health) 결과를 알려 준다.
+   - Claude가 켤 때 `run.bat`이 안 되면 따로 켠다: `backend`에서 `gradlew.bat bootRun`, `frontend`에서 `npm.cmd run dev`. 기록은 `logs/`에 남긴다.
+6. "끄기"라고 하면 백엔드와 프론트엔드를 끈다(`stop.bat`). 꺼졌는지 8080·3000 포트로 확인해서 알려 준다.
