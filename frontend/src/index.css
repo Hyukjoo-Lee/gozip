@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Pretendard', -apple-system, 'Malgun Gothic', sans-serif;
+  color: #1f2937;
+  background: #f5f6f8;
+}
+.layout { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px;
+  background: #1f2937;
+  color: #fff;
+  padding: 20px 12px;
+}
+.logo { font-size: 18px; margin: 0 8px 24px; }
+.nav-link {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: #d1d5db;
+  text-decoration: none;
+}
+.nav-link:hover { background: #374151; color: #fff; }
+.nav-link.active { background: #2563eb; color: #fff; }
+.content { flex: 1; padding: 32px; }

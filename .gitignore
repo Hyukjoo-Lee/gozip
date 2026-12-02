@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# 운영 데이터 내보내기(고객 개인 정보 포함) — git에 올리지 않음
+data-export/
