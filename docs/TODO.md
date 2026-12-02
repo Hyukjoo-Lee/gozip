@@ -28,9 +28,9 @@
 - [ ] 개발/운영 환경 설정 분리 (application-dev.yml / application-prod.yml)
 
 ## 3. 프론트엔드 (frontend / React)
-- [ ] `npm install` 후 `npm run dev` 실행 확인
+- [x] `npm install` 후 `npm run dev` 실행 확인
 - [ ] 로그인 화면
-- [ ] 레이아웃 / 사이드바 메뉴 구성
+- [x] 레이아웃 / 사이드바 메뉴 구성
 - [ ] `interior-erp.html` 화면을 React 컴포넌트로 이관
 - [ ] 공통 컴포넌트 (테이블, 폼, 모달, 버튼)
 - [ ] API 연동 및 에러 처리
