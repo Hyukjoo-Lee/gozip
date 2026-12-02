@@ -199,3 +199,4 @@ npm run dev      # http://localhost:3000
    2. `git add .`
    3. 바뀐 내용을 보고 commit 메시지를 한글로 작성해서 `git commit`
    4. `git push`
+4. "업데이트"라고 하면 main 브랜치를 받아온다(`git pull origin main`).
