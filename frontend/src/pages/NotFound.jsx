@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { Head, EmptyBox } from '../components/ui.jsx'
+import { Link } from "react-router-dom";
+import { Head, EmptyBox } from "../components/ui.jsx";
 
 export default function NotFound() {
   return (
@@ -11,5 +11,5 @@ export default function NotFound() {
         </EmptyBox>
       </div>
     </>
-  )
+  );
 }
