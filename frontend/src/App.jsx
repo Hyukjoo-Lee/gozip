@@ -2,6 +2,9 @@ import { Routes, Route } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Pending from './pages/Pending.jsx'
+import Projects from './pages/Projects.jsx'
+import Project from './pages/Project.jsx'
+import Partners from './pages/Partners.jsx'
 import NotFound from './pages/NotFound.jsx'
 import RequirePerm from './components/RequirePerm.jsx'
 import { VIEW_NEED } from './lib/perm.js'
@@ -16,15 +19,15 @@ export default function App() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<Dashboard />} />
-        <Route path="projects" element={guard('projects', <Pending title="현장 관리" />)} />
-        <Route path="projects/:id" element={<Pending title="현장 상세" />} />
+        <Route path="projects" element={guard('projects', <Projects />)} />
+        <Route path="projects/:id" element={<Project />} />
         <Route path="quote" element={guard('quote', <Pending title="자동 견적" />)} />
         <Route path="schedule" element={guard('schedule', <Pending title="공정 일정" />)} />
         <Route path="logs" element={guard('logs', <Pending title="작업일지" />)} />
         <Route path="defects" element={guard('defects', <Pending title="하자 접수" />)} />
         <Route path="payments" element={guard('payments', <Pending title="수금 관리" />)} />
         <Route path="costs" element={guard('costs', <Pending title="원가·발주" />)} />
-        <Route path="partners" element={guard('partners', <Pending title="공종·업체" />)} />
+        <Route path="partners" element={guard('partners', <Partners />)} />
         <Route path="calendar" element={guard('calendar', <Pending title="구글 캘린더" />)} />
         <Route path="users" element={guard('users', <Pending title="사용자·권한" />)} />
         <Route path="*" element={<NotFound />} />
