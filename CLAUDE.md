@@ -16,7 +16,7 @@
 ```
 gozip/
   frontend/          React 프론트엔드 (Vite)
-  backend/           Spring Boot 백엔드 (아직 비어 있음)
+  backend/           Spring Boot 백엔드 (개발용 저장·사진 API)
   deploy/            배포용 shell script (아직 비어 있음)
   docs/              문서 (TODO, 설계, API 명세, 배포 절차 등)
   interior-erp.html  기존 아티팩트 원본 (이관 기준)
@@ -25,7 +25,7 @@ gozip/
 
 - 문서는 모두 `docs/`에 둡니다. 예: `docs/TODO.md`, `docs/erd.md`, `docs/api.md`, `docs/deploy.md`
 - 배포 스크립트는 모두 `deploy/`에 둡니다. 예: `deploy/build-frontend.sh`, `deploy/deploy-backend.sh`
-- 루트에는 위 폴더와 공통 파일(README, CLAUDE.md, .gitignore)만 둡니다. `npm install`은 루트가 아니라 `frontend/` 안에서 실행합니다.
+- 루트에는 위 폴더와 공통 파일(README, CLAUDE.md, .gitignore)만 둡니다. `npm install`은 루트가 아니라 프론트 의존성은 `frontend/`, 백엔드 포맷 도구는 `backend/` 안에서 실행합니다.
 
 ## 스택
 
@@ -33,9 +33,9 @@ gozip/
 |---|---|
 | 프론트엔드 | React 19 + Vite + React Router (JavaScript) |
 | 백엔드 | Spring Boot, Java 21 (LTS) |
-| 빌드 도구 | (미정, 권장: Gradle) |
-| DB | (미정, 결정 전에는 H2로 개발 가능) |
-| 사진 저장소 | (미정, 예: 오브젝트 스토리지) |
+| 빌드 도구 | Gradle Wrapper |
+| DB | 개발: H2 파일 DB / 운영: 미정 |
+| 사진 저장소 | 개발: 서버 디스크 / 운영: 미정 |
 | 로그인/권한 | (미정, Spring Security 사용 예정) |
 | 호스팅 / 도메인 | (미정) |
 | 배포 | `deploy/`의 shell script |
@@ -67,7 +67,9 @@ frontend/src/
 - 원본의 화면 함수(`vDashboard`, `vProjects`, `vSchedule`, `vPayments`, `vCosts`, `vDefects`, `vPartners`, `vCalendar`)는 `pages/`의 화면 하나씩으로 옮깁니다.
 - 원본의 `save()`, `dbRemove()`처럼 저장하는 부분은 `api/`를 통해 백엔드를 부르도록 바꿉니다.
 
-### backend 구조 (세팅 후 확정)
+### backend 구조
+
+- 초기 서버 연결은 `store`의 공통 기록 저장 API, `photo`의 사진 API, `common`의 오류·헬스 체크로 구성합니다. 명세는 `docs/api.md`, 초기 구조는 `docs/erd.md`를 봅니다.
 
 - 기능(도메인)별로 패키지를 나눕니다. 예: `project`, `estimate`, `schedule`, `payment`, `cost`, `worklog`, `defect`, `vendor`, `member`
 - 각 패키지 안에 controller, service, repository, 엔티티/DTO를 둡니다.
@@ -174,13 +176,15 @@ npm run dev      # http://localhost:3000
 
 - Windows PowerShell에서 `npm`이 "스크립트를 실행할 수 없으므로"라는 오류를 내면 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 한 번 실행하거나 `npm.cmd`를 씁니다.
 - 백엔드를 띄우지 않으면 터미널에 `/api/health` 프록시 오류(`ECONNREFUSED`)가 나옵니다. 정상입니다.
-- 코드 정리는 Prettier로 합니다. Claude가 `frontend/` 파일을 고치면 자동으로 정리됩니다(`.claude/settings.json` 훅).
-  직접 고친 뒤에는 `frontend`에서 `npm run format`을 실행합니다.
+- 코드 정리는 Prettier로 합니다. Claude가 `frontend/` 또는 `backend/` 파일을 고치면 각 폴더의 도구·설정으로 자동 정리됩니다(`.claude/settings.json` 훅).
+  직접 고친 뒤에는 해당 폴더에서 `npm run format`을 실행합니다. 백엔드는 `prettier-plugin-java`로 Java와 기본 YAML 포맷을 지원하며, 처음 한 번 `backend`에서도 `npm install`이 필요합니다. 백엔드 포맷 검사는 `npm run format:check`입니다.
 
 ### 백엔드
 
 - Java 21이 필요합니다(`java -version`으로 확인).
-- 세팅 후 실행 방법(DB 띄우기, 환경 변수, 서버 실행)을 여기에 적습니다.
+- `backend`에서 `./gradlew bootRun` (Windows: `gradlew.bat bootRun`). 별도 DB 설치 없이 `data/`의 H2 파일에 저장합니다.
+- 기본 `dev`는 127.0.0.1:8080에서만 열립니다. 로그인·권한 구현 전이며 저장·사진 API는 `dev`/`test` 전용입니다.
+- 프론트 `VITE_STORE_MODE=server`로 연결합니다. 미설정 또는 `local`은 기존 브라우저 저장 방식입니다. 자세한 실행·설정 방법은 루트 `README.md`를 봅니다.
 
 ### 원본 화면
 
