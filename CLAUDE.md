@@ -17,7 +17,7 @@
 gozip/
   frontend/          React 프론트엔드 (Vite)
   backend/           Spring Boot 백엔드 (개발용 저장·사진 API)
-  deploy/            배포용 shell script (아직 비어 있음)
+  deploy/            공통 개발 실행 도구·Oracle Compose·배포용 script
   docs/              문서 (TODO, 설계, API 명세, 배포 절차 등)
   interior-erp.html  기존 아티팩트 원본 (이관 기준)
   CLAUDE.md          이 문서
@@ -34,7 +34,7 @@ gozip/
 | 프론트엔드 | React 19 + Vite + React Router (JavaScript) |
 | 백엔드 | Spring Boot, Java 21 (LTS) |
 | 빌드 도구 | Gradle Wrapper |
-| DB | 개발: H2 파일 DB / 운영: 미정 |
+| DB | 개발: Oracle Free (Docker) / 운영: Oracle, 환경·에디션 미정 |
 | 사진 저장소 | 개발: 서버 디스크 / 운영: 미정 |
 | 로그인/권한 | (미정, Spring Security 사용 예정) |
 | 호스팅 / 도메인 | (미정) |
@@ -182,9 +182,11 @@ npm run dev      # http://localhost:3000
 ### 백엔드
 
 - Java 21이 필요합니다(`java -version`으로 확인).
-- `backend`에서 `./gradlew bootRun` (Windows: `gradlew.bat bootRun`). 별도 DB 설치 없이 `data/`의 H2 파일에 저장합니다.
+- 루트에서 `node deploy/dev.mjs backend`로 Oracle 준비·환경 변수 전달 후 실행합니다. Node.js 24와 Docker Desktop이 필요합니다. 기본 Oracle 접속 포트는 1522입니다.
+- 개발 기록은 `GOZIP_DEV`, Oracle 통합 테스트는 전용 `GOZIP_TEST` 계정으로 분리합니다. `node deploy/dev.mjs test-oracle`로 검증합니다.
+- 기본 테스트는 `backend`에서 `./gradlew test` (Windows: `.\gradlew.bat test`)로 메모리 H2를 사용합니다. 이전 파일 H2는 `dev,h2` 프로필로 확인합니다.
 - 기본 `dev`는 127.0.0.1:8080에서만 열립니다. 로그인·권한 구현 전이며 저장·사진 API는 `dev`/`test` 전용입니다.
-- 프론트 `VITE_STORE_MODE=server`로 연결합니다. 미설정 또는 `local`은 기존 브라우저 저장 방식입니다. 자세한 실행·설정 방법은 루트 `README.md`를 봅니다.
+- 루트에서 `node deploy/dev.mjs frontend`로 서버 저장 모드 프론트를 실행합니다. 자세한 설정·이전 방법은 `README.md`, `docs/oracle.md`를 봅니다.
 
 ### 원본 화면
 
