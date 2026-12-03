@@ -542,3 +542,9 @@ button,.btn{border-radius:8px}
 /* 글자 링크: 파란 밑줄 대신 먹색 + 옅은 밑줄 */
 #view a,.sheet a{color:var(--fg);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--fg) 28%,transparent);text-underline-offset:3px}
 #view a:hover,.sheet a:hover{text-decoration-color:var(--fg)}
+/* 개발용 도구(npm run dev 에서만 보임) */
+.dev-tools{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.dev-tools .nav-h{padding-left:0;padding-right:0}
+.dev-tools select{font-size:11px;padding:2px 4px}
+.dev-tools .row{gap:4px;flex-wrap:wrap}
+.dev-tools button{font-size:11px;padding:3px 8px}

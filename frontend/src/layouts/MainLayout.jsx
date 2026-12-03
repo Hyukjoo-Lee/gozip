@@ -2,26 +2,33 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { MODE } from '../api/store.js'
-import { has, myRole, readOnly } from '../lib/perm.js'
+import { has, myRole, readOnly, VIEW_NEED } from '../lib/perm.js'
 import { FormHost } from '../components/form.jsx'
+import DevTools from '../dev/DevTools.jsx'
 
-// 메뉴. need: 이 권한이 있어야 보입니다(원본 data-need).
+// 메뉴. 화면별 필요한 권한은 VIEW_NEED(lib/perm.js) 한 곳에서 정합니다. 묶음 제목(h)은 need로 따로 정합니다(원본 data-need).
 const MENU = [
   { h: '현장 운영' },
   { to: '/', v: 'dashboard', label: '대시보드', end: true },
   { to: '/projects', v: 'projects', label: '현장 관리' },
-  { to: '/quote', v: 'quote', label: '자동 견적', need: 'money' },
+  { to: '/quote', v: 'quote', label: '자동 견적' },
   { to: '/schedule', v: 'schedule', label: '공정 일정' },
   { to: '/logs', v: 'logs', label: '작업일지' },
   { to: '/defects', v: 'defects', label: '하자 접수' },
   { h: '돈 관리', need: 'money' },
-  { to: '/payments', v: 'payments', label: '수금 관리', need: 'money' },
-  { to: '/costs', v: 'costs', label: '원가·발주', need: 'money' },
+  { to: '/payments', v: 'payments', label: '수금 관리' },
+  { to: '/costs', v: 'costs', label: '원가·발주' },
   { h: '설정', need: 'sites' },
-  { to: '/partners', v: 'partners', label: '공종·업체', need: 'vendors' },
-  { to: '/calendar', v: 'calendar', label: '구글 캘린더', need: 'sites' },
-  { to: '/users', v: 'users', label: '사용자·권한', need: 'users' },
+  { to: '/partners', v: 'partners', label: '공종·업체' },
+  { to: '/calendar', v: 'calendar', label: '구글 캘린더' },
+  { to: '/users', v: 'users', label: '사용자·권한' },
 ]
+
+// 이 메뉴(또는 묶음 제목)를 지금 사람이 볼 수 있는지
+const canSee = (m) => {
+  const need = m.h ? m.need : VIEW_NEED[m.v]
+  return !need || has(need)
+}
 
 // 주소 → 화면 이름(원본 body[data-view], 화면별 색에 씁니다)
 function viewOf(path) {
@@ -74,7 +81,7 @@ export default function MainLayout() {
             <span>GOZIP STUDIO</span>
             <small className="erp">현장장부 ERP</small>
           </div>
-          {MENU.filter((m) => !m.need || has(m.need)).map((m) =>
+          {MENU.filter(canSee).map((m) =>
             m.h ? (
               <div key={m.h} className="nav-h">
                 {m.h}
@@ -86,8 +93,9 @@ export default function MainLayout() {
             ),
           )}
           <div className="foot">
-            <div id="whoami">{MODE === 'server' ? role : ''}</div>
+            <div id="whoami">{MODE === 'server' || role !== '관리자' ? role : ''}</div>
             <div id="mode">{MODE === 'local' ? '이 브라우저에만 저장' : '서버에 저장'}</div>
+            {import.meta.env.DEV && <DevTools />}
           </div>
         </nav>
         <main>

@@ -21,8 +21,16 @@ export const PERM = {
 
 export let readOnly = false
 
+// 개발할 때만: 왼쪽 메뉴 아래 '개발용' 칸에서 고른 역할로 화면을 볼 수 있습니다(권한별 화면 확인용).
+export const DEV_ROLE_KEY = 'gozip-dev-role'
+function devRole() {
+  if (!import.meta.env.DEV || typeof localStorage === 'undefined') return null
+  const r = localStorage.getItem(DEV_ROLE_KEY)
+  return ROLES.includes(r) ? r : null
+}
+
 export function myRole() {
-  return '관리자'
+  return devRole() || '관리자'
 }
 // has: 역할로 볼 수 있는지 / can: 지금 입력할 수 있는지
 export const has = (k) => !!(PERM[myRole()] || {})[k]
@@ -33,3 +41,6 @@ export function deny(k) {
   toast(readOnly ? '보기 전용입니다.' : '이 작업을 할 권한이 없습니다. 관리자에게 권한을 요청하세요.')
   return true
 }
+
+// 화면별로 볼 수 있는 권한(원본 VIEW_NEED). 메뉴에서 숨겨도 주소를 직접 치면 들어올 수 있으므로 화면에서도 막습니다.
+export const VIEW_NEED = { payments: 'money', costs: 'money', partners: 'vendors', calendar: 'sites', users: 'users', quote: 'money' }

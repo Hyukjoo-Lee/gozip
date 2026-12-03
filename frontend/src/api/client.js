@@ -1,5 +1,5 @@
 // 백엔드 API 공통 클라이언트 (fetch 기반)
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
 async function request(method, path, body) {
   const res = await fetch(`${BASE_URL}${path}`, {

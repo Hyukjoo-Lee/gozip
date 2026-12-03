@@ -17,17 +17,17 @@
 //   vendorPick(true면 칸 아래에 업체 버튼 — 같은 창의 'trade' 칸 공종으로 고릅니다)
 //
 // 작성 중인 내용은 이 브라우저에 계속 임시 저장합니다(3일). 같은 창을 다시 열면 이어서 쓸 수 있습니다.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getState, useStore } from '../api/store.js'
 import { readOnly } from '../lib/perm.js'
 import { toast } from './toast.js'
+import { watch } from '../lib/watch.js'
 
 // ===== 창 열기/닫기 (화면 어디서든 부를 수 있게) =====
 let current = null
 let seq = 0
-const listeners = new Set()
-const emit = () => listeners.forEach((l) => l())
-const subscribe = (l) => (listeners.add(l), () => listeners.delete(l))
+const W = watch(() => current)
+const emit = W.emit
 
 export function openForm(cfg) {
   current = { ...cfg, _id: ++seq }
@@ -47,7 +47,7 @@ export function closeLayer() {
 }
 
 export function FormHost() {
-  const cfg = useSyncExternalStore(subscribe, () => current)
+  const cfg = W.use()
   if (!cfg) return null
   return <FormSheet key={cfg._id} cfg={cfg} />
 }
