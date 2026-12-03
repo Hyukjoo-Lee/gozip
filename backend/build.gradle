@@ -20,6 +20,9 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	runtimeOnly 'org.flywaydb:flyway-database-oracle'
+	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
 	runtimeOnly 'com.h2database:h2'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -27,4 +30,18 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	exclude '**/OracleStoreApiTests.class'
+}
+
+tasks.register('oracleTest', Test) {
+	description = '전용 GOZIP_TEST 계정에서 Oracle 통합 테스트를 실행합니다.'
+	group = 'verification'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform()
+	include '**/OracleStoreApiTests.class'
+	// DB가 재시작·복원되어도 매번 실제 Oracle에서 확인합니다.
+	outputs.upToDateWhen { false }
+	outputs.cacheIf { false }
+	shouldRunAfter tasks.named('test')
 }

@@ -1,9 +1,14 @@
-# 운영 DB/드라이버/스키마는 선정 후 추가합니다. 저장 API는 아직 dev/test에서만 켜집니다.
+# 운영 연결은 환경 변수로 지정합니다. 저장 API는 인증 구현 전까지 dev/test에서만 켜집니다.
 spring:
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    driver-class-name: oracle.jdbc.OracleDriver
+  flyway:
+    locations: classpath:db/migration/oracle
+    clean-disabled: true
+    baseline-on-migrate: false
   jpa:
     hibernate:
       ddl-auto: validate
