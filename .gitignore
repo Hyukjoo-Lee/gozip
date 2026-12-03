@@ -8,3 +8,6 @@ data-export/
 
 # 서버 실행 기록 (run.bat이 만듦)
 logs/
+
+# 로컬 Oracle 비밀번호 파일 (공통 실행 도구가 생성)
+deploy/oracle/.secrets/

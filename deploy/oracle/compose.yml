@@ -1,0 +1,35 @@
+name: gozip-dev
+services:
+  oracle:
+    # ARM64(macOS)·AMD64(Windows) 공통 manifest digest. 에뮬레이션을 강제하지 않습니다.
+    image: gvenzl/oracle-free:23.26.4-slim-faststart@sha256:cebd977833411a42170777d8e9ccf616a028a2bb137ae96498354ab6c7510268
+    ports:
+      - "127.0.0.1:${ORACLE_PORT:-1522}:1521"
+    environment:
+      ORACLE_PASSWORD_FILE: /run/secrets/admin-password
+      APP_USER: GOZIP_DEV
+      APP_USER_PASSWORD_FILE: /run/secrets/app-password
+    secrets:
+      - admin-password
+      - app-password
+      - test-password
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./init:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 30
+    stop_grace_period: 60s
+secrets:
+  admin-password:
+    file: ./.secrets/admin-password
+  app-password:
+    file: ./.secrets/app-password
+  test-password:
+    file: ./.secrets/test-password
+volumes:
+  oracle-data:
+    name: gozip-dev-oracle-data

@@ -4,12 +4,15 @@ rem logs: logs\backend.log, logs\frontend.log
 cd /d "%~dp0"
 if not exist logs mkdir logs
 
+node deploy\dev.mjs db-up
+if errorlevel 1 exit /b 1
+
 netstat -ano | findstr /R /C:":8080 .*LISTENING" >nul
 if %errorlevel%==0 (
   echo [backend]  already running on 8080
 ) else (
   echo [backend]  starting in background...
-  powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','gradlew.bat bootRun > ..\logs\backend.log 2>&1' -WorkingDirectory '%~dp0backend' -WindowStyle Hidden"
+  powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','node ..\deploy\dev.mjs backend > ..\logs\backend.log 2>&1' -WorkingDirectory '%~dp0backend' -WindowStyle Hidden"
 )
 
 netstat -ano | findstr /R /C:":3000 .*LISTENING" >nul
@@ -17,7 +20,7 @@ if %errorlevel%==0 (
   echo [frontend] already running on 3000
 ) else (
   echo [frontend] starting in background...
-  powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','npm.cmd install && npm.cmd run dev > ..\logs\frontend.log 2>&1' -WorkingDirectory '%~dp0frontend' -WindowStyle Hidden"
+  powershell -NoProfile -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','node ..\deploy\dev.mjs frontend > ..\logs\frontend.log 2>&1' -WorkingDirectory '%~dp0frontend' -WindowStyle Hidden"
 )
 
 echo.
