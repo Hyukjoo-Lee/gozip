@@ -6,6 +6,8 @@ import Projects from "./pages/Projects.jsx";
 import Project from "./pages/Project.jsx";
 import Partners from "./pages/Partners.jsx";
 import Schedule from "./pages/Schedule.jsx";
+import Payments from "./pages/Payments.jsx";
+import Costs from "./pages/Costs.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import RequirePerm from "./components/RequirePerm.jsx";
 import { VIEW_NEED } from "./lib/perm.js";
@@ -35,14 +37,8 @@ export default function App() {
           path="defects"
           element={guard("defects", <Pending title="하자 접수" />)}
         />
-        <Route
-          path="payments"
-          element={guard("payments", <Pending title="수금 관리" />)}
-        />
-        <Route
-          path="costs"
-          element={guard("costs", <Pending title="원가·발주" />)}
-        />
+        <Route path="payments" element={guard("payments", <Payments />)} />
+        <Route path="costs" element={guard("costs", <Costs />)} />
         <Route path="partners" element={guard("partners", <Partners />)} />
         <Route
           path="calendar"
