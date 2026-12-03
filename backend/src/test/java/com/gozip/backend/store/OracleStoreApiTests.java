@@ -9,8 +9,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-// 일반 test에서 제외합니다. 전용 GOZIP_TEST 계정으로만 실행하며 개발 데이터와 분리합니다.
-@ActiveProfiles(value = { "test", "test-oracle" }, inheritProfiles = false)
+// 기본 test도 전용 GOZIP_TEST 계정으로 실행하며 개발 데이터와 분리합니다.
+@ActiveProfiles(value = "test", inheritProfiles = false)
 class OracleStoreApiTests extends StoreApiTests {
 
   @DynamicPropertySource

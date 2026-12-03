@@ -27,7 +27,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-class StoreApiTests {
+abstract class StoreApiTests {
 
   @TempDir
   static Path photoDirectory;
