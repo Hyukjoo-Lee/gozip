@@ -2,7 +2,7 @@
 //  - 역할 바꿔 보기: 관리자·실장·현장·보기 화면이 각각 어떻게 보이는지 확인
 //  - 가짜 데이터 넣기 / 비우기: 이 브라우저에 저장된 내용을 바꿉니다
 import { ROLES, myRole, DEV_ROLE_KEY } from "../lib/perm.js";
-import { replaceAll } from "../api/store.js";
+import { MODE, replaceAll } from "../api/store.js";
 import { toast } from "../components/toast.js";
 import { makeSample } from "./sample.js";
 
@@ -35,14 +35,16 @@ export default function DevTools() {
           ))}
         </select>
       </label>
-      <div className="row">
-        <button type="button" onClick={seed}>
-          가짜 데이터 넣기
-        </button>
-        <button type="button" onClick={clear}>
-          비우기
-        </button>
-      </div>
+      {MODE === "local" && (
+        <div className="row">
+          <button type="button" onClick={seed}>
+            가짜 데이터 넣기
+          </button>
+          <button type="button" onClick={clear}>
+            비우기
+          </button>
+        </div>
+      )}
     </div>
   );
 }

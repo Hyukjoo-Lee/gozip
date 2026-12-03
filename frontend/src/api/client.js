@@ -9,8 +9,10 @@ async function request(method, path, body) {
     credentials: "include",
   });
   if (!res.ok) {
-    const message = await res.text().catch(() => "");
-    throw new Error(`${res.status} ${message}`);
+    const error = await res.json().catch(() => ({}));
+    const e = new Error(error.message || "서버 요청을 처리하지 못했습니다.");
+    e.status = res.status;
+    throw e;
   }
   const type = res.headers.get("content-type") ?? "";
   return type.includes("application/json") ? res.json() : res.text();

@@ -245,6 +245,8 @@ function FormSheet({ cfg }) {
   const [values, setValuesRaw] = useState(init.values);
   const [dirty, setDirty] = useState(init.restored);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const formRef = useRef(null);
   const S = useStore();
 
@@ -309,6 +311,7 @@ function FormSheet({ cfg }) {
   const submit = async (e) => {
     e.preventDefault();
     const out = { ...data };
+    if (values.updatedAt) out.updatedAt = values.updatedAt;
     fields.forEach((f) => {
       const v = values[f.k];
       out[f.k] =
@@ -325,8 +328,18 @@ function FormSheet({ cfg }) {
       toast(miss.map((f) => f.label).join(", ") + "을(를) 입력하세요.");
       return;
     }
-    const r = await onSave(out, values);
-    if (r !== false) closeLayer();
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const r = await onSave(out, values);
+      if (r !== false && r !== null) closeLayer();
+    } catch {
+      toast("저장하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -339,7 +352,12 @@ function FormSheet({ cfg }) {
       >
         <div className="head">
           <h2>{title}</h2>
-          <button type="button" className="ghost" onClick={closeLayer}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={closeLayer}
+            disabled={busy}
+          >
             닫기
           </button>
         </div>
@@ -381,9 +399,20 @@ function FormSheet({ cfg }) {
             <button
               type="button"
               className="danger"
+              disabled={busy}
               onClick={async () => {
-                await onDelete();
-                closeLayer();
+                if (submitting.current) return;
+                submitting.current = true;
+                setBusy(true);
+                try {
+                  const r = await onDelete();
+                  if (r !== false && r !== null) closeLayer();
+                } catch {
+                  toast("삭제하지 못했습니다. 다시 시도해 주세요.");
+                } finally {
+                  submitting.current = false;
+                  setBusy(false);
+                }
               }}
             >
               삭제 확인
@@ -406,11 +435,11 @@ function FormSheet({ cfg }) {
             <span />
           )}
           <div className="row">
-            <button type="button" onClick={closeLayer}>
+            <button type="button" onClick={closeLayer} disabled={busy}>
               취소
             </button>
-            <button className="pri" disabled={readOnly}>
-              저장
+            <button className="pri" disabled={readOnly || busy}>
+              {busy ? "처리 중…" : "저장"}
             </button>
           </div>
         </div>

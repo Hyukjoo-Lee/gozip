@@ -160,16 +160,23 @@ export function editDefect(id, pid) {
         };
         if (ex) sch.id = ex.id;
         const sid = await save("schedules", sch);
-        if (sid && sid !== o.scheduleId)
-          await save("defects", { ...o, id: did, scheduleId: sid });
+        if (!sid) return false;
+        if (
+          sid !== o.scheduleId &&
+          !(await save("defects", {
+            ...byId(getState(), "defects", did),
+            scheduleId: sid,
+          }))
+        )
+          return false;
       }
       toast(id ? "하자 내용을 저장했습니다." : "하자를 접수했습니다.");
     },
     onDelete: id
       ? async () => {
           const s = d.scheduleId && byId(getState(), "schedules", d.scheduleId);
-          if (s) await remove("schedules", s.id);
-          await remove("defects", id);
+          if (s && !(await remove("schedules", s.id))) return false;
+          return remove("defects", id, d.updatedAt);
         }
       : null,
   });

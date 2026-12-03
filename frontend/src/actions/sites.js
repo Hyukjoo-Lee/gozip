@@ -2,7 +2,7 @@
 // 화면 이동이 필요한 함수는 navigate(react-router의 useNavigate)를 받습니다.
 import { openForm } from "../components/form.jsx";
 import { toast } from "../components/toast.js";
-import { byId, getState, remove, save } from "../api/store.js";
+import { byId, getState, MODE, remove, save } from "../api/store.js";
 import { deny } from "../lib/perm.js";
 import { P_STATUS } from "../lib/constants.js";
 import { today } from "../lib/util.js";
@@ -73,17 +73,24 @@ export function editProject(navigate, id) {
         setUi("tab", "estimates");
         navigate("/projects/" + nid);
       }
+      return !!nid;
     },
-    onDelete: id ? () => deleteProject(navigate, id) : null,
+    onDelete: id ? () => deleteProject(navigate, id, p.updatedAt) : null,
   });
 }
 
 // 현장과 딸린 기록(견적·원가·일정·수금·하자·작업일지, 자동견적 원본)을 모두 지웁니다.
 // 구글 캘린더 일정 지우기는 캘린더 연동을 옮길 때 붙입니다.
-export async function deleteProject(navigate, id) {
+export async function deleteProject(navigate, id, expectedUpdatedAt) {
   if (deny("del")) return;
   setUi("delProj", null);
   const S = getState();
+  if (MODE === "server") {
+    if (!(await remove("projects", id, expectedUpdatedAt))) return false;
+    toast("현장을 삭제했습니다.");
+    if (location.pathname !== "/projects") navigate("/projects");
+    return true;
+  }
   for (const c of SITE_COLS)
     for (const x of S[c].filter((x) => x.projectId === id))
       await remove(c, x.id);

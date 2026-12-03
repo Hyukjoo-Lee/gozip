@@ -64,9 +64,9 @@ export function editSchedule(id, pid) {
         toast("종료일이 시작일보다 빠릅니다.");
         return false;
       }
-      await save("schedules", o);
+      return !!(await save("schedules", o));
     },
-    onDelete: id ? async () => remove("schedules", id) : null,
+    onDelete: id ? async () => remove("schedules", id, s.updatedAt) : null,
   });
 }
 

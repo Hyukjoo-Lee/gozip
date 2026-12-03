@@ -36,9 +36,9 @@ export function editPayment(id, pid) {
     ],
     onSave: async (o) => {
       if (o.paid && !o.paidDate) o.paidDate = today();
-      await save("payments", o);
+      return !!(await save("payments", o));
     },
-    onDelete: id ? async () => remove("payments", id) : null,
+    onDelete: id ? async () => remove("payments", id, x.updatedAt) : null,
   });
 }
 
@@ -72,7 +72,7 @@ export async function autoPayments(pid) {
       paid: false,
     },
   ])
-    await save("payments", o);
+    if (!(await save("payments", o))) return;
   toast("계약금·중도금·잔금을 만들었습니다.");
 }
 
@@ -121,6 +121,6 @@ export function editCost(id, pid) {
       { k: "memo", label: "메모", type: "textarea", full: 1 },
     ],
     onSave: (o) => save("costs", o),
-    onDelete: id ? () => remove("costs", id) : null,
+    onDelete: id ? () => remove("costs", id, c.updatedAt) : null,
   });
 }

@@ -176,7 +176,7 @@ export function editVendor(id, name, trade) {
           return false;
         }
         mergeOk = false;
-        if (id) await remove("vendors", id);
+        if (id && !(await remove("vendors", id, v.updatedAt))) return false;
       } else {
         const nid = await save("vendors", o);
         if (!nid) return false;
@@ -200,6 +200,6 @@ export function editVendor(id, name, trade) {
         );
       } else toast("업체 정보를 저장했습니다.");
     },
-    onDelete: id ? () => remove("vendors", id) : null,
+    onDelete: id ? () => remove("vendors", id, v.updatedAt) : null,
   });
 }

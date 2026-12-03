@@ -141,7 +141,7 @@ export function editLog(id, pid) {
     },
     onDelete:
       id && (can("sites") || l.author === myId())
-        ? () => remove("worklogs", id)
+        ? () => remove("worklogs", id, l.updatedAt)
         : null,
   });
 }

@@ -49,15 +49,18 @@ export async function confirmEstimate(id) {
   for (const o of S.estimates.filter(
     (x) => x.projectId === e.projectId && x.status === "확정" && x.id !== id,
   ))
-    await save("estimates", { ...o, status: "제출" });
-  await save("estimates", { ...e, status: "확정" });
+    if (!(await save("estimates", { ...o, status: "제출" }))) return;
+  if (!(await save("estimates", { ...e, status: "확정" }))) return;
   const p = byId(getState(), "projects", e.projectId);
   if (p)
-    await save("projects", {
-      ...p,
-      contract: c.total,
-      status: ["상담", "견적"].includes(p.status) ? "계약" : p.status,
-    });
+    if (
+      !(await save("projects", {
+        ...p,
+        contract: c.total,
+        status: ["상담", "견적"].includes(p.status) ? "계약" : p.status,
+      }))
+    )
+      return;
   toast("견적을 확정하고 계약금액을 " + won(c.total) + "원으로 반영했습니다.");
 }
 
@@ -65,8 +68,8 @@ export async function confirmEstimate(id) {
 export async function delEstimate(id, cur) {
   if (deny("moneyEdit")) return;
   const e = byId(getState(), "estimates", id) || cur;
-  await remove("estimates", id);
-  if (e && e.quoteId) await remove("quotes", e.quoteId);
+  if (!(await remove("estimates", id, cur?.updatedAt))) return false;
+  if (e && e.quoteId && !(await remove("quotes", e.quoteId))) return false;
   closeLayer();
   toast(
     e && e.quoteId
