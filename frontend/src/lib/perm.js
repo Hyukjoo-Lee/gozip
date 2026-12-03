@@ -48,6 +48,9 @@ function devRole() {
   return ROLES.includes(r) ? r : null;
 }
 
+// 로그인한 사람의 id. 지금(브라우저 저장 모드)은 원본처럼 없음(null)이고, 서버 연결 뒤 로그인 정보로 바꿉니다.
+export const myId = () => null;
+
 export function myRole() {
   return devRole() || "관리자";
 }

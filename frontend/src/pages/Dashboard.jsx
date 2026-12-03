@@ -10,7 +10,8 @@ import {
   usePaged,
 } from "../components/ui.jsx";
 import { StagePill, StatusHints } from "../components/site.jsx";
-import { toast } from "../components/toast.js";
+import { editLog } from "../actions/logs.jsx";
+import { editDefect } from "../actions/defects.jsx";
 import { SpendCell } from "./Projects.jsx";
 import { editProject } from "../actions/sites.js";
 import { can, has, myRole } from "../lib/perm.js";
@@ -31,13 +32,8 @@ import { setUi, useUi } from "../lib/ui.js";
 import { DOWK, holName } from "../lib/schedule.js";
 import { tcol } from "../lib/trade.js";
 import { todayWork } from "../lib/site.js";
+import { defLate } from "../lib/defect.js";
 import { goPays, goProjTab, goSites } from "../lib/nav.js";
-
-// 작업일지·하자는 5단계에서 옮깁니다.
-const later5 = (what) =>
-  toast(`${what}는 아직 옮기지 않았습니다. 5단계(작업일지·하자)에서 옮깁니다.`);
-const defLate = (d, T) =>
-  d.status !== "완료" && d.status !== "보류" && d.visitDate && d.visitDate < T;
 
 export default function Dashboard() {
   const S = useStore();
@@ -90,7 +86,7 @@ export default function Dashboard() {
   const od = S.defects.filter(
     (d) => d.status !== "완료" && d.status !== "보류",
   );
-  const late = od.filter((d) => defLate(d, TODAY)).length;
+  const late = od.filter(defLate).length;
   return (
     <>
       <div className="head">
@@ -301,7 +297,7 @@ function TodayPanel({ S, navigate }) {
           )}
         </h2>
         {can("log") && (
-          <button onClick={() => later5("작업일지")}>+ 작업일지 쓰기</button>
+          <button onClick={() => editLog()}>+ 작업일지 쓰기</button>
         )}
       </div>
       <div className="today-grid">
@@ -332,7 +328,7 @@ function TodayPanel({ S, navigate }) {
                   ) : can("log") ? (
                     <button
                       className="ghost"
-                      onClick={() => later5("작업일지")}
+                      onClick={() => editLog(null, pid)}
                     >
                       일지 쓰기
                     </button>
@@ -368,7 +364,7 @@ function TodayPanel({ S, navigate }) {
               <div
                 key={x.id}
                 className="tw-it click"
-                onClick={() => later5("하자 접수")}
+                onClick={() => editDefect(x.id)}
               >
                 <b>{pName(S, x.projectId)}</b> {x.location || ""}{" "}
                 <span className="sub">

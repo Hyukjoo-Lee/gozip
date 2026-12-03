@@ -7,6 +7,7 @@ import { DelConfirm } from "../components/site.jsx";
 import EstimatesTab from "../components/EstimatesTab.jsx";
 import SchedulesTab from "../components/SchedulesTab.jsx";
 import { CostsTab, PaymentsTab } from "../components/MoneyTabs.jsx";
+import { DefectsTab, LogsTab } from "../components/defects.jsx";
 import { editProject, setStatus } from "../actions/sites.js";
 import { can, has } from "../lib/perm.js";
 import { finCalc, laborCost } from "../lib/calc.js";
@@ -20,10 +21,10 @@ const TABS = [
   ["estimates", "견적", 1, null],
   ["costs", "원가·발주", 1, null],
   ["schedules", "일정·인력", 0, null],
-  ["logs", "작업일지", 0, "5단계(작업일지·하자)"],
+  ["logs", "작업일지", 0, null],
   ["payments", "수금", 1, null],
   ["compare", "공종별 손익", 1, null],
-  ["defects", "하자", 0, "5단계(작업일지·하자)"],
+  ["defects", "하자", 0, null],
 ];
 
 export default function Project() {
@@ -179,6 +180,10 @@ export default function Project() {
           <Compare S={S} p={p} />
         ) : cur[0] === "estimates" ? (
           <EstimatesTab S={S} p={p} />
+        ) : cur[0] === "logs" ? (
+          <LogsTab S={S} p={p} />
+        ) : cur[0] === "defects" ? (
+          <DefectsTab S={S} p={p} />
         ) : cur[0] === "costs" ? (
           <CostsTab S={S} p={p} f={f} />
         ) : cur[0] === "payments" ? (

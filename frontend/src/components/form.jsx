@@ -9,6 +9,8 @@
 //     onDelete: async () => { ... },               // 있으면 '삭제' 버튼이 나옵니다
 //     onChange: (values, key) => values,           // 칸 하나가 바뀔 때 다른 칸을 같이 바꿀 때
 //     extra: (values, setValues) => <JSX/>,         // 칸 아래에 붙는 추가 입력(작업 표, 사진 등)
+//     mid: { after: 'weather', render: (values, setValues) => <JSX/> }, // 특정 칸 바로 뒤에 끼우는 추가 입력
+//     onRestore: (values) => values,                // 임시 저장한 내용을 다시 불러올 때 값을 손볼 때
 //     wide: true,                                   // 넓은 창(견적서 편집)
 //   })
 //
@@ -17,7 +19,7 @@
 //   vendorPick(true면 칸 아래에 업체 버튼 — 같은 창의 'trade' 칸 공종으로 고릅니다)
 //
 // 작성 중인 내용은 이 브라우저에 계속 임시 저장합니다(3일). 같은 창을 다시 열면 이어서 쓸 수 있습니다.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { getState, useStore } from "../api/store.js";
 import { readOnly } from "../lib/perm.js";
 import { toast } from "./toast.js";
@@ -209,7 +211,7 @@ function Field({ f, value, values, set }) {
 
 // ===== 입력 창 =====
 function FormSheet({ cfg }) {
-  const { title, fields, onSave, onDelete, extra, onChange, wide } = cfg;
+  const { title, fields, onSave, onDelete, extra, onChange, wide, mid } = cfg;
   const data = cfg.data || {};
   const draftKey = "erp-draft:" + title + ":" + (data.id || "new");
   cfg._draftKey = draftKey;
@@ -231,8 +233,10 @@ function FormSheet({ cfg }) {
     });
     try {
       const dr = JSON.parse(localStorage.getItem(draftKey) || "null");
-      if (dr && Date.now() - dr.t < 3 * 864e5)
-        return { values: { ...base, ...dr.v }, restored: true };
+      if (dr && Date.now() - dr.t < 3 * 864e5) {
+        const v = { ...base, ...dr.v };
+        return { values: cfg.onRestore ? cfg.onRestore(v) : v, restored: true };
+      }
     } catch {
       /* 무시 */
     }
@@ -362,6 +366,11 @@ function FormSheet({ cfg }) {
                 value={values[f.k]}
                 onPick={(v) => set(f.k, v)}
               />
+            ),
+            mid && mid.after === f.k && (
+              <Fragment key={"mid" + f.k}>
+                {mid.render(values, setValues)}
+              </Fragment>
             ),
           ])}
         </div>
