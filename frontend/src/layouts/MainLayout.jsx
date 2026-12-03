@@ -1,5 +1,6 @@
 // 화면 틀: 왼쪽 메뉴(휴대폰에서는 위쪽 탭 줄) + 본문. 원본의 .app / .rail / #view 구조와 같습니다.
 import { PhotoViewerHost } from "../components/photos.jsx";
+import { PdfPreviewHost } from "../components/pdf.jsx";
 import logo from "../assets/logo.png";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
@@ -138,6 +139,7 @@ export default function MainLayout() {
       </div>
       <div id="layer2">
         <PhotoViewerHost />
+        <PdfPreviewHost />
       </div>
     </>
   );

@@ -1,8 +1,8 @@
 // 현장 상세의 '견적' 탭. 원본 tEstimates와 estBreak(공종별 내역)를 옮겼습니다.
+import { exportEstimatePdf } from "../lib/pdf/estimate.js";
 import { useNavigate } from "react-router-dom";
 import { getTrades } from "../api/store.js";
 import { EmptyBox, Pill } from "./ui.jsx";
-import { toast } from "./toast.js";
 import {
   confirmEstimate,
   editEstimate,
@@ -15,9 +15,6 @@ import { tcol } from "../lib/trade.js";
 import { won } from "../lib/util.js";
 import { useUi } from "../lib/ui.js";
 
-// 견적서 PDF는 6단계(PDF)에서 옮깁니다.
-const pdfLater = () =>
-  toast("견적서 PDF는 아직 옮기지 않았습니다. 6단계(PDF)에서 옮깁니다.");
 const dot = (d) => (d || "").replace(/-/g, ".");
 
 export default function EstimatesTab({ S, p }) {
@@ -119,7 +116,10 @@ export default function EstimatesTab({ S, p }) {
                           >
                             열기·수정
                           </button>
-                          <button className="ghost" onClick={pdfLater}>
+                          <button
+                            className="ghost"
+                            onClick={() => exportEstimatePdf(e.id)}
+                          >
                             PDF
                           </button>
                           {e.status !== "확정" && (
@@ -167,7 +167,7 @@ function EstBreak({ S, e }) {
           </div>
         </div>
         <div className="row">
-          <button onClick={pdfLater}>📄 견적서 PDF</button>
+          <button onClick={() => exportEstimatePdf(e.id)}>📄 견적서 PDF</button>
           <button className="ghost" onClick={() => openAll(true)}>
             모두 펼치기
           </button>

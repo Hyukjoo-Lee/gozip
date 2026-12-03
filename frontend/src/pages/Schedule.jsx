@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { byId, getTrades, pName, useStore } from "../api/store.js";
 import { EmptyBox, Pill } from "../components/ui.jsx";
-import { pdfLater } from "../components/SchedulesTab.jsx";
+import { openPdfDialog } from "../components/pdf.jsx";
 import { editSchedule, saveOrder } from "../actions/schedules.jsx";
 import { can, readOnly } from "../lib/perm.js";
 import { addDays, md, parse, span, today } from "../lib/util.js";
@@ -169,7 +169,11 @@ export default function Schedule() {
               날짜별
             </button>
           </div>
-          <button className="pri" onClick={pdfLater} disabled={!items.length}>
+          <button
+            className="pri"
+            onClick={() => openPdfDialog()}
+            disabled={!items.length}
+          >
             PDF로 저장
           </button>
           {isG && (

@@ -3,16 +3,13 @@
 import { useNavigate } from "react-router-dom";
 import { getTrades } from "../api/store.js";
 import { EmptyBox } from "./ui.jsx";
-import { toast } from "./toast.js";
+import { openPdfDialog } from "./pdf.jsx";
 import { editSchedule, openSchedule } from "../actions/schedules.jsx";
 import { can, has } from "../lib/perm.js";
 import { finCalc, laborCost, laborDays } from "../lib/calc.js";
 import { feat } from "../lib/schedule.js";
 import { tcol } from "../lib/trade.js";
 import { md, span, today, won } from "../lib/util.js";
-
-export const pdfLater = () =>
-  toast("공정표 PDF는 아직 옮기지 않았습니다. 6단계(PDF)에서 옮깁니다.");
 
 export default function SchedulesTab({ S, p }) {
   const navigate = useNavigate();
@@ -57,7 +54,7 @@ export default function SchedulesTab({ S, p }) {
           <button onClick={() => openSchedule(navigate, p.id)}>
             일정표로 크게 보기
           </button>
-          <button onClick={pdfLater}>📄 공정표 PDF</button>
+          <button onClick={() => openPdfDialog(p.id)}>📄 공정표 PDF</button>
           <button
             className="pri"
             onClick={() => editSchedule(null, p.id)}

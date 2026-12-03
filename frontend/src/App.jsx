@@ -4,6 +4,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Pending from "./pages/Pending.jsx";
 import Projects from "./pages/Projects.jsx";
 import Project from "./pages/Project.jsx";
+import Users from "./pages/Users.jsx";
 import Partners from "./pages/Partners.jsx";
 import Schedule from "./pages/Schedule.jsx";
 import Payments from "./pages/Payments.jsx";
@@ -40,10 +41,7 @@ export default function App() {
           path="calendar"
           element={guard("calendar", <Pending title="구글 캘린더" />)}
         />
-        <Route
-          path="users"
-          element={guard("users", <Pending title="사용자·권한" />)}
-        />
+        <Route path="users" element={guard("users", <Users />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

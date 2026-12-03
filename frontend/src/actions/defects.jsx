@@ -8,9 +8,7 @@ import { byId, getState, getTrades, remove, save } from "../api/store.js";
 import { deny, has } from "../lib/perm.js";
 import { today } from "../lib/util.js";
 import { D_CHARGE, D_PLACES, D_STATUS } from "../lib/defect.js";
-
-export const pdfLater = () =>
-  toast("하자 PDF는 아직 옮기지 않았습니다. 6단계(PDF)에서 옮깁니다.");
+import { exportDefectPdf } from "../lib/pdf/defect.js";
 
 export async function doneDefect(id) {
   if (deny("defect")) return;
@@ -109,7 +107,7 @@ export function editDefect(id, pid) {
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <button
               type="button"
-              onClick={pdfLater}
+              onClick={() => exportDefectPdf([byId(getState(), "defects", id)])}
               title="저장된 내용으로 만듭니다. 고친 내용은 먼저 저장하세요."
             >
               이 하자 PDF로 저장

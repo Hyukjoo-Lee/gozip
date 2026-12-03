@@ -1,15 +1,11 @@
 // 작업일지 카드·하자 표와 현장 상세의 '작업일지', '하자' 탭. 원본 logCard, wlTable, tLogs, defRow, defTable, tDefects, warrantyText입니다.
+import { exportDefectPdf } from "../lib/pdf/defect.js";
 import { Link } from "react-router-dom";
 import { pName } from "../api/store.js";
 import { EmptyBox, Pager, Pill, usePaged } from "./ui.jsx";
 import { Thumbs } from "./photos.jsx";
 import { editLog } from "../actions/logs.jsx";
-import {
-  doneDefect,
-  editDefect,
-  pdfLater,
-  reopenDefect,
-} from "../actions/defects.jsx";
+import { doneDefect, editDefect, reopenDefect } from "../actions/defects.jsx";
 import { can, readOnly } from "../lib/perm.js";
 import { md, parse, span, today } from "../lib/util.js";
 import { setUi } from "../lib/ui.js";
@@ -273,7 +269,10 @@ export function DefectsTab({ S, p }) {
           <Warranty p={p} />
         </span>
         <div className="row">
-          <button onClick={pdfLater} disabled={!list.length}>
+          <button
+            onClick={() => exportDefectPdf(list, "")}
+            disabled={!list.length}
+          >
             PDF로 저장
           </button>
           <button

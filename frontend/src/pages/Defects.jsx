@@ -2,7 +2,8 @@
 // 큰 탭: 미처리 / 처리 완료 / 전체. 미처리 탭 안에서만 세부 상태로 거릅니다(완료는 섞이지 않게).
 import { pName, useStore } from "../api/store.js";
 import { DefTable } from "../components/defects.jsx";
-import { editDefect, pdfLater } from "../actions/defects.jsx";
+import { editDefect } from "../actions/defects.jsx";
+import { exportDefectPdf } from "../lib/pdf/defect.js";
 import { readOnly } from "../lib/perm.js";
 import { addDays, sum, today } from "../lib/util.js";
 import { useUi } from "../lib/ui.js";
@@ -72,7 +73,16 @@ export default function Defects() {
         </div>
         <div className="row">
           <button
-            onClick={pdfLater}
+            onClick={() =>
+              exportDefectPdf(
+                list,
+                tab === "미처리"
+                  ? "미처리"
+                  : tab === "완료"
+                    ? "처리 완료"
+                    : "전체",
+              )
+            }
             disabled={!list.length}
             title="지금 보이는 하자 목록을 사진과 함께 PDF로 저장합니다"
           >
