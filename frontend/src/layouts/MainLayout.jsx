@@ -1,4 +1,5 @@
 // 화면 틀: 왼쪽 메뉴(휴대폰에서는 위쪽 탭 줄) + 본문. 원본의 .app / .rail / #view 구조와 같습니다.
+import logo from "../assets/logo.png";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { MODE } from "../api/store.js";
@@ -80,7 +81,11 @@ export default function MainLayout() {
       <div className="app">
         <nav className="rail" id="rail">
           <div className="brand">
-            <span>GOZIP STUDIO</span>
+            <img
+              className="brand-logo"
+              src={logo}
+              alt="GOZIP STUDIO 인테리어 앤 디자인"
+            />
             <small className="erp">현장장부 ERP</small>
           </div>
           {MENU.filter(canSee).map((m) =>
