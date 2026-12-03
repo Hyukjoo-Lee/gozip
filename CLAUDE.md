@@ -184,7 +184,7 @@ npm run dev      # http://localhost:3000
 - Java 21이 필요합니다(`java -version`으로 확인).
 - 루트에서 `node deploy/dev.mjs backend`로 Oracle 준비·환경 변수 전달 후 실행합니다. Node.js 24와 Docker Desktop이 필요합니다. 기본 Oracle 접속 포트는 1522입니다.
 - 개발 기록은 `GOZIP_DEV`, Oracle 통합 테스트는 전용 `GOZIP_TEST` 계정으로 분리합니다. `node deploy/dev.mjs test-oracle`로 검증합니다.
-- 기본 테스트는 `backend`에서 `./gradlew test` (Windows: `.\gradlew.bat test`)로 메모리 H2를 사용합니다. 이전 파일 H2는 `dev,h2` 프로필로 확인합니다.
+- 기본 `test`도 Oracle 전용 GOZIP_TEST 계정을 사용합니다. 루트에서 `node deploy/dev.mjs test-oracle`로 DB 준비·테스트 환경 변수 전달 후 실행합니다. H2 의존성과 프로필은 제거했습니다.
 - 기본 `dev`는 127.0.0.1:8080에서만 열립니다. 로그인·권한 구현 전이며 저장·사진 API는 `dev`/`test` 전용입니다.
 - 루트에서 `node deploy/dev.mjs frontend`로 서버 저장 모드 프론트를 실행합니다. 자세한 설정·이전 방법은 `README.md`, `docs/oracle.md`를 봅니다.
 

@@ -88,17 +88,16 @@ Java·Node.js·프론트 의존성은 먼저 설치해야 합니다. Windows 앱
 
 ## DB·사진 설정
 
-| 항목                  | 설정                                                |
-| --------------------- | --------------------------------------------------- |
-| Oracle 개발 설정      | `deploy/oracle/.env` (자동 생성, git 제외)          |
-| 기본 프로필           | `dev`, Oracle JDBC·Flyway·JPA 구조 검증             |
-| DB 서비스 / 개발 계정 | `FREEPDB1` / `GOZIP_DEV`                            |
-| 테스트 계정           | `GOZIP_TEST` (개발 계정과 별도 비밀번호)            |
-| Oracle 데이터         | Docker 볼륨 `gozip-dev-oracle-data`                 |
-| 사진                  | `backend/data/photos/`, git 제외                    |
-| 테이블 생성·변경 SQL  | `backend/src/main/resources/db/migration/oracle/`   |
-| 빠른 기본 테스트      | 메모리 H2, Flyway 비활성화                          |
-| 이전 H2 확인          | `dev,h2` 프로필. [Oracle 안내](docs/oracle.md) 참고 |
+| 항목                  | 설정                                              |
+| --------------------- | ------------------------------------------------- |
+| Oracle 개발 설정      | `deploy/oracle/.env` (자동 생성, git 제외)        |
+| 기본 프로필           | `dev`, Oracle JDBC·Flyway·JPA 구조 검증           |
+| DB 서비스 / 개발 계정 | `FREEPDB1` / `GOZIP_DEV`                          |
+| 테스트 계정           | `GOZIP_TEST` (개발 계정과 별도 비밀번호)          |
+| Oracle 데이터         | Docker 볼륨 `gozip-dev-oracle-data`               |
+| 사진                  | `backend/data/photos/`, git 제외                  |
+| 테이블 생성·변경 SQL  | `backend/src/main/resources/db/migration/oracle/` |
+| DB 테스트             | Oracle `GOZIP_TEST`, Flyway 적용·구조 검증        |
 
 Oracle 포트는 `.env`의 `ORACLE_PORT`로 바꾼 뒤 실행 도구를 다시 실행합니다.
 백엔드 포트는 `PORT`, 직접 Gradle로 실행할 때 사진 경로는 `PHOTO_DIRECTORY`로 지정합니다.
@@ -117,8 +116,10 @@ node deploy/dev.mjs test-oracle
 node --test deploy/dev.test.mjs
 ```
 
-기본 백엔드 테스트·빌드는 `backend`에서 `./gradlew test bootJar`로 실행합니다.
-Windows PowerShell은 `.\gradlew.bat test bootJar`를 실행합니다.
+백엔드의 기본 `test`도 Oracle을 사용합니다. 위 실행 도구가 DB를 준비하고 테스트 접속 정보를 전달합니다.
+직접 `./gradlew test` 또는 Windows의 `.\gradlew.bat test`를 실행하려면
+`GOZIP_TEST_DB_URL`·`GOZIP_TEST_DB_PASSWORD`가 필요합니다. `oracleTest`는 같은 테스트를 실행하는 별칭입니다.
+테스트 없이 실행 파일만 빌드하려면 `backend`에서 `./gradlew bootJar`를 실행합니다.
 프론트는 `frontend`에서 `npm test`, `npm run build`로 검증합니다.
 Java·YAML 포맷은 `backend`에서 처음 한 번 `npm ci` 후 `npm run format`, `npm run format:check`를 사용합니다.
 프론트 포맷은 `frontend`에서 `npm run format`입니다. 자동 정리 훅도 각 폴더에 설치된 Prettier를 사용합니다.
@@ -128,6 +129,9 @@ Java·YAML 포맷은 `backend`에서 처음 한 번 `npm ci` 후 `npm run format
 새 PC에서는 코드를 복제하고 공통 도구·프론트 의존성을 설치한 뒤 같은 실행 명령을 사용합니다.
 DB 구조는 Flyway로 생성됩니다. 데이터·사진·비밀 설정은 Git에 포함되지 않으므로 별도로 이전해야 합니다.
 이전 절차와 검증 범위는 [Oracle 안내](docs/oracle.md)에 정리했습니다.
+
+H2 의존성·실행 프로필·테스트 설정은 제거했습니다. 이전 H2 데이터 파일은 보관하며,
+실제 데이터는 추후 제공받는 JSON 구조를 확인한 뒤 Oracle에 INSERT하는 작업으로 진행합니다.
 
 로그인·서버 권한 검사, 업무별 일괄 처리·테이블 설계, 운영 Oracle 환경·사진 저장소 선정,
 캘린더·자동 견적, 기존 데이터 이전, 배포·백업이 남아 있습니다.

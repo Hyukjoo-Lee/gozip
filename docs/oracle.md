@@ -56,8 +56,9 @@ Oracle DDL은 자동으로 되돌릴 수 없는 경우가 있으므로 운영 �
 
 ## 테스트·확인 범위
 
-- `./gradlew test`: 메모리 H2의 기본 테스트. Docker가 필요하지 않습니다.
-- `node deploy/dev.mjs test-oracle`: GOZIP_TEST 계정으로 기존 API와 CLOB·Flyway 검증.
+- `node deploy/dev.mjs test-oracle`: Oracle 준비 후 GOZIP_TEST 계정으로 기본 `test` 실행, API·CLOB·Flyway 검증.
+- 직접 `./gradlew test` 실행 시에도 Oracle과 `GOZIP_TEST_DB_URL`·`GOZIP_TEST_DB_PASSWORD`가 필요합니다.
+- Gradle `oracleTest`는 같은 `test`를 실행하는 별칭이며 중복 실행하지 않습니다.
 - `node --test deploy/dev.test.mjs`: 설정 생성·재실행 보존·오류 중단·개발 연결 값 검증.
 - Oracle 테스트의 계정 설정은 외부 Spring 환경 변수보다 우선하며 로컬 서비스 주소만 허용합니다.
 - 테스트는 GOZIP_TEST의 가짜 기록을 정리하며 GOZIP_DEV에는 접근하지 않습니다.
@@ -66,27 +67,11 @@ Oracle DDL은 자동으로 되돌릴 수 없는 경우가 있으므로 운영 �
 
 Windows에서는 기본 Gradle 명령에 `.\gradlew.bat`을 사용합니다.
 
-## 이전 H2 기록 확인
+## 실제 데이터 입력
 
-기존 H2 파일은 `backend/data/`에 남아 있으며 자동 변환하지 않습니다.
-실행 도구 대신 별도 터미널의 `backend` 폴더에서 아래 명령을 실행합니다.
-
-macOS:
-
-```sh
-export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-SPRING_PROFILES_ACTIVE=dev,h2 ./gradlew bootRun
-```
-
-Windows PowerShell:
-
-```powershell
-$env:SPRING_PROFILES_ACTIVE = "dev,h2"
-.\gradlew.bat bootRun
-```
-
-H2에서는 Flyway를 쓰지 않고 기존 개발 스키마 갱신 설정을 유지합니다.
-Oracle로 다시 실행할 때는 공통 도구가 프로필을 `dev`로 지정합니다.
+H2 의존성·실행 프로필·테스트 설정은 제거하고 Oracle로 통일했습니다.
+이전 H2 데이터 파일은 보관합니다. 실제 데이터는 사용자가 추후 제공할 JSON을 확인한 뒤
+구조·중복 id·현장 연결·금액·사진 참조를 검증하고 Oracle에 INSERT하는 별도 작업으로 진행합니다.
 
 ## Windows로 이전
 
@@ -98,4 +83,4 @@ Oracle로 다시 실행할 때는 공통 도구가 프로필을 `dev`로 지정�
 빈 스키마를 통째로 가져올지, Flyway 적용 스키마에 데이터만 가져올지 먼저 정해 중복 생성을 피합니다.
 사진은 별도로 복사하고 계정·권한·Flyway 이력·기록 수·금액·사진 연결을 함께 검증합니다.
 ARM 맥의 DB 파일·Docker 볼륨을 Windows에 그대로 복사하는 방법을 이전 절차로 사용하지 않습니다.
-Data Pump 백업·복원 도구와 H2/브라우저 데이터 이전 도구는 후속 작업입니다.
+Data Pump 백업·복원 도구와 제공받을 JSON의 검증·INSERT 도구는 후속 작업입니다.

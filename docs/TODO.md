@@ -7,9 +7,11 @@
 - [x] 개발·테스트 계정 분리, 임의 비밀번호 생성·git 제외·파일 마운트
 - [x] Oracle JDBC·CLOB 매핑·JSON 제약 조건·Flyway V1·JPA 구조 검증
 - [x] macOS·Windows 공통 Node 실행 도구와 Windows 시작·종료 연결
-- [x] H2 기본 테스트와 Oracle 통합 테스트, 설정 도구 테스트
+- [x] Oracle 통합 테스트와 설정 도구 테스트 (H2 중복 테스트는 이후 제거)
 - [x] Oracle·백엔드 재시작 후 기록·사진 유지와 Flyway 재실행 확인 (macOS)
 - [x] README와 Oracle 설정·이전 안내 갱신
+- [x] H2 의존성·프로필·중복 테스트 제거, 기본 DB 테스트를 Oracle GOZIP_TEST로 통일
+- [ ] 제공받을 JSON의 구조·중복·연결 관계 확인 후 Oracle INSERT
 - [ ] Windows 실기기 신규 설치·실행 검증
 - [ ] 업무별 테이블 설계·Data Pump 이전·복원 도구·운영 계정과 백업
 

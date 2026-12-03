@@ -30,12 +30,11 @@ Flyway V1으로 생성하고 JPA는 구조를 검증합니다. 업무별 테이�
 ## 저장 위치·프로필
 
 - `dev`: Oracle GOZIP_DEV, `127.0.0.1:1522/FREEPDB1`, Flyway 적용·구조 검증.
-- `test`: 메모리 H2, 테스트용 스키마 생성/폐기, Flyway 비활성화.
-- `test,test-oracle`: Oracle GOZIP_TEST, Flyway 적용·구조 검증. 개발 기록과 분리.
-- `dev,h2`: 기존 `backend/data/gozip.mv.db` 확인용, 기존 개발 스키마 갱신 방식.
+- `test`: Oracle GOZIP_TEST, Flyway 적용·구조 검증. 개발 기록과 분리.
 - `prod`: Oracle 환경 변수 연결·Flyway·구조 검증. 운영 환경·계정 권한·백업은 별도 구축 필요.
 - Oracle 저장 파일은 Docker 볼륨 `gozip-dev-oracle-data`에 있습니다. 실행·이전은 `docs/oracle.md`를 봅니다.
 - 사진: DB와 별도로 `backend/data/photos/<UUID>.<확장자>`. `PHOTO_DIRECTORY`로 바꿀 수 있습니다.
 
 실제 데이터로 DB 구조를 바꿀 때는 백업 후 확인을 받습니다.
 DB와 사진의 자동 백업·복구 스크립트는 배포 단계에서 작성합니다.
+H2 실행·테스트 설정은 제거했습니다. 제공받을 JSON 데이터의 검증·INSERT는 별도 작업입니다.

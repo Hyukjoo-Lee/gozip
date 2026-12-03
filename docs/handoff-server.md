@@ -1,5 +1,7 @@
 # 서버 작업 이어받기 안내 (프론트 이관 끝, 백엔드 시작 전)
 
+> **H2 정리:** H2 의존성·실행 프로필·테스트를 제거하고 개발·DB 테스트를 Oracle로 통일했습니다. 실제 데이터는 추후 제공받는 JSON을 확인한 뒤 INSERT합니다. 아래 H2 내용은 당시 작업 이력입니다.
+
 > **Oracle 후속 작업(2026-12-04):** 개발 DB를 Oracle로 연결했습니다. 루트 `node deploy/dev.mjs backend`로 Oracle 준비 후 서버를 실행하며, 포트 1522·GOZIP_DEV 계정·Flyway V1·CLOB을 사용합니다. Oracle 통합 테스트는 전용 GOZIP_TEST 계정으로 분리했습니다. 실행과 Windows 이전은 `README.md`, `docs/oracle.md`를 보세요. 아래는 이전 시점의 기록입니다.
 
 > 2026-12-04 기준. 다른 도구(Codex 등)로 이어서 작업할 때 이 파일부터 읽으세요.
