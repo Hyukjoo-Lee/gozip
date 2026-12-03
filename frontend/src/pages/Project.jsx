@@ -1,10 +1,11 @@
 // 현장 상세. 원본 vProject를 옮겼습니다.
-// 아래 탭 중 '견적'과 '공종별 손익'을 옮겼고, 나머지 탭은 각 단계에서 옮깁니다.
+// 아래 탭 중 '견적', '일정·인력', '공종별 손익'을 옮겼고, 나머지 탭은 각 단계에서 옮깁니다.
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useStore, getTrades } from "../api/store.js";
 import { EmptyBox, Pill } from "../components/ui.jsx";
 import { DelConfirm } from "../components/site.jsx";
 import EstimatesTab from "../components/EstimatesTab.jsx";
+import SchedulesTab from "../components/SchedulesTab.jsx";
 import { editProject, setStatus } from "../actions/sites.js";
 import { can, has } from "../lib/perm.js";
 import { finCalc, laborCost } from "../lib/calc.js";
@@ -17,7 +18,7 @@ import { estAmt } from "../lib/site.js";
 const TABS = [
   ["estimates", "견적", 1, null],
   ["costs", "원가·발주", 1, "4단계(수금·원가)"],
-  ["schedules", "일정·인력", 0, "3단계(공정 일정)"],
+  ["schedules", "일정·인력", 0, null],
   ["logs", "작업일지", 0, "5단계(작업일지·하자)"],
   ["payments", "수금", 1, "4단계(수금·원가)"],
   ["compare", "공종별 손익", 1, null],
@@ -177,6 +178,8 @@ export default function Project() {
           <Compare S={S} p={p} />
         ) : cur[0] === "estimates" ? (
           <EstimatesTab S={S} p={p} />
+        ) : cur[0] === "schedules" ? (
+          <SchedulesTab S={S} p={p} />
         ) : (
           <EmptyBox msg={`이 탭은 ${cur[3]}에서 옮깁니다.`} />
         )}

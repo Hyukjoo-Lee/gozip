@@ -18,6 +18,10 @@ let version = 0;
 const W = watch(() => version);
 
 export const getUi = (k) => ui[k];
+// 아직 값이 없을 때만 처음 값을 넣습니다(화면을 그리는 중에 불러도 다시 그리지 않음).
+export function initUi(k, v) {
+  if (!(k in ui)) ui[k] = v;
+}
 export function setUi(k, v) {
   ui[k] = typeof v === "function" ? v(ui[k]) : v;
   version++;

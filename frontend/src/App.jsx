@@ -5,6 +5,7 @@ import Pending from "./pages/Pending.jsx";
 import Projects from "./pages/Projects.jsx";
 import Project from "./pages/Project.jsx";
 import Partners from "./pages/Partners.jsx";
+import Schedule from "./pages/Schedule.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import RequirePerm from "./components/RequirePerm.jsx";
 import { VIEW_NEED } from "./lib/perm.js";
@@ -25,10 +26,7 @@ export default function App() {
           path="quote"
           element={guard("quote", <Pending title="자동 견적" />)}
         />
-        <Route
-          path="schedule"
-          element={guard("schedule", <Pending title="공정 일정" />)}
-        />
+        <Route path="schedule" element={guard("schedule", <Schedule />)} />
         <Route
           path="logs"
           element={guard("logs", <Pending title="작업일지" />)}
