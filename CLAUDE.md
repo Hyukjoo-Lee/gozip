@@ -174,6 +174,8 @@ npm run dev      # http://localhost:3000
 
 - Windows PowerShell에서 `npm`이 "스크립트를 실행할 수 없으므로"라는 오류를 내면 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 한 번 실행하거나 `npm.cmd`를 씁니다.
 - 백엔드를 띄우지 않으면 터미널에 `/api/health` 프록시 오류(`ECONNREFUSED`)가 나옵니다. 정상입니다.
+- 코드 정리는 Prettier로 합니다. Claude가 `frontend/` 파일을 고치면 자동으로 정리됩니다(`.claude/settings.json` 훅).
+  직접 고친 뒤에는 `frontend`에서 `npm run format`을 실행합니다.
 
 ### 백엔드
 

@@ -33,6 +33,11 @@ export function openForm(cfg) {
   current = { ...cfg, _id: ++seq }
   emit()
 }
+// 입력 칸 목록으로 만들 수 없는 큰 창(예: 견적서 편집기)을 띄웁니다. render는 창 내용을 돌려주는 함수입니다.
+export function openSheet(render) {
+  current = { _custom: render, _id: ++seq }
+  emit()
+}
 // 창을 닫을 때(저장·취소·닫기) 임시 저장한 내용도 지웁니다.
 export function closeLayer() {
   if (current?._draftKey) {
@@ -49,7 +54,13 @@ export function closeLayer() {
 export function FormHost() {
   const cfg = W.use()
   if (!cfg) return null
+  if (cfg._custom) return <CustomSheet key={cfg._id} render={cfg._custom} />
   return <FormSheet key={cfg._id} cfg={cfg} />
+}
+
+// openSheet로 연 창. 함수 안에서 화면 데이터(useStore 등)를 쓸 수 있게 컴포넌트로 감쌉니다.
+function CustomSheet({ render }) {
+  return render()
 }
 
 // ===== 업체 추천 =====
