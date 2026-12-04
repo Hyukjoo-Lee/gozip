@@ -1,4 +1,4 @@
-# 운영 연결은 환경 변수로 지정합니다. 저장 API는 인증 구현 전까지 dev/test에서만 켜집니다.
+# 운영 연결은 환경 변수로 지정합니다.
 spring:
   datasource:
     url: ${DB_URL}
@@ -12,3 +12,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+server:
+  servlet:
+    session:
+      cookie:
+        # 운영은 HTTPS 전용입니다.
+        secure: true

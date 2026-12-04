@@ -1,9 +1,11 @@
 // 사용자 역할과 권한. 원본 interior-erp.html의 '사용자·권한' 부분을 옮겼습니다.
 //
-// 지금(브라우저 저장 모드): 원본도 이 모드에서는 모두 '관리자'로 봅니다.
-// 나중에(서버 연결): 로그인한 사람의 역할을 서버에서 받아 myRole()이 돌려주게 바꿉니다.
-// 권한 확인은 서버에서도 반드시 합니다(화면에서만 막으면 안 됨).
+// 브라우저 저장 모드: 원본도 이 모드에서는 모두 '관리자'로 봅니다.
+// 서버 저장 모드: 로그인한 사람의 역할을 서버에서 받아 씁니다(api/session.js).
+// 권한 확인은 서버에서도 똑같이 합니다(backend의 Perm.java, store/Access.java).
 import { toast } from "../components/toast.js";
+import { getMe } from "../api/session.js";
+import { MODE } from "../api/store.js";
 
 export const ROLES = ["관리자", "실장", "현장", "보기"];
 export const ROLE_DESC = {
@@ -48,10 +50,11 @@ function devRole() {
   return ROLES.includes(r) ? r : null;
 }
 
-// 로그인한 사람의 id. 지금(브라우저 저장 모드)은 원본처럼 없음(null)이고, 서버 연결 뒤 로그인 정보로 바꿉니다.
-export const myId = () => null;
+// 로그인한 사람의 id. 브라우저 저장 모드는 원본처럼 없음(null)입니다.
+export const myId = () => (MODE === "server" ? getMe()?.id || null : null);
 
 export function myRole() {
+  if (MODE === "server") return getMe()?.role || "보기";
   return devRole() || "관리자";
 }
 // has: 역할로 볼 수 있는지 / can: 지금 입력할 수 있는지

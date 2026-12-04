@@ -43,9 +43,10 @@ export function initialize(projectRoot = root) {
     throw new Error("ORACLE_PORT는 1024~65535 사이의 포트여야 합니다.");
   }
   for (const key of Object.values(secretKeys)) {
-    if (!/^[A-Za-z0-9_-]{16,128}$/.test(config[key] || "")) {
+    // 특수문자도 받습니다. 다만 따옴표·역슬래시·$·`·#·공백은 .env와 DB 계정 만들기에서 깨지므로 뺍니다.
+    if (!/^[A-Za-z0-9!%&()*+,./:;<=>?@[\]^_{|}~-]{10,128}$/.test(config[key] || "")) {
       throw new Error(
-        `${key}는 영문·숫자·밑줄·하이픈 16~128자로 설정해 주세요. 처음에는 init 명령의 자동 생성을 권합니다.`,
+        `${key}는 10~128자로 설정해 주세요. 영문·숫자와 특수문자를 쓸 수 있고, 따옴표(' ")·역슬래시·$·\`·#·공백은 쓸 수 없습니다.`,
       );
     }
   }
@@ -84,6 +85,9 @@ export function backendEnvironment(config, projectRoot = root) {
     SPRING_FLYWAY_USER: "GOZIP_DEV",
     SPRING_FLYWAY_PASSWORD: config.DB_PASSWORD,
     PHOTO_DIRECTORY: join(projectRoot, "backend/data/photos"),
+    // 계정이 하나도 없을 때만 첫 관리자를 만듭니다. 비밀번호는 deploy/oracle/.env에만 둡니다.
+    GOZIP_ADMIN_LOGIN: config.GOZIP_ADMIN_LOGIN || "admin",
+    GOZIP_ADMIN_PASSWORD: config.GOZIP_ADMIN_PASSWORD || "",
   };
 }
 

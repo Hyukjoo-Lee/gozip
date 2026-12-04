@@ -1,8 +1,39 @@
 # 서버 저장 API (개발 단계)
 
 2026-12-04 기준. 기본 경로는 `/api`, JSON 요청·응답을 사용합니다.
-로그인·권한 검사를 붙이기 전이므로 저장·사진 API는 `dev`/`test` 프로필에서만 열립니다.
-운영 API 공개와 배포는 다음 단계입니다.
+`/health`, `/auth/login`, `/auth/me`를 뺀 모든 API는 로그인한 사람만 씁니다(서버 세션 쿠키).
+저장·삭제 요청에는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보내야 합니다(없으면 403).
+
+## 로그인 (2026-12-04)
+
+| 요청 | 응답 |
+|---|---|
+| `GET /auth/me` | 로그인했으면 `{id, loginId, name, role}`, 아니면 401. CSRF 쿠키도 이때 받습니다 |
+| `POST /auth/login` `{loginId, password}` | 내 정보. 틀리면 401, 5번 틀리면 5분 동안 429 |
+| `POST /auth/logout` | 204 |
+| `POST /auth/password` `{current, next}` | 내 비밀번호 바꾸기, 204 |
+| `GET /accounts` | 계정 목록 (관리자) |
+| `POST /accounts` `{loginId, name, role, password}` | 계정 만들기 (관리자) |
+| `PUT /accounts/{id}` `{name?, role?, active?}` | 이름·역할·사용 중지 (관리자, 내 역할·내 계정 중지는 불가, 관리자 최소 1명) |
+| `POST /accounts/{id}/password` `{password}` | 비밀번호 새로 정하기 (관리자) |
+
+- 아이디: 영문 소문자·숫자·`.`·`_`·`-` 3~40자. 비밀번호: 8~72자, BCrypt 해시로만 저장(`erp_accounts`, Flyway V2).
+- 세션은 계정 번호만 담고, 요청마다 계정을 다시 읽어 역할 변경·사용 중지를 바로 반영합니다. 세션은 2주 유지되며 서버를 다시 켜면 다시 로그인합니다.
+- 첫 관리자: 계정이 하나도 없을 때 환경 변수 `GOZIP_ADMIN_LOGIN`(기본 admin)·`GOZIP_ADMIN_PASSWORD`로 만듭니다. `deploy/dev.mjs`는 `deploy/oracle/.env`의 값을 넘겨 줍니다.
+
+## 권한 (화면 `lib/perm.js`, 서버 `auth/Perm.java`·`store/Access.java`가 같은 기준)
+
+| 기록 | 저장·삭제에 필요한 권한 |
+|---|---|
+| projects | 저장 sites, 삭제 del(관리자) |
+| estimates, payments, costs, quotes | moneyEdit |
+| schedules, syncstate | sched |
+| defects / worklogs / vendors | defect / log / vendors |
+| settings | settings (settings/roles는 users) |
+| members | users |
+
+- 금액(money) 권한이 없는 '현장' 역할에는 estimates·payments·costs·quotes를 빈 목록으로 보내고, projects.contract·schedules.wage·defects.charge·defects.cost 칸을 빼고 보냅니다. 이 사람이 저장해도 빼고 보낸 칸은 서버 값이 그대로 남습니다.
+- 사진 올리기는 무언가를 입력할 수 있는 역할만(보기 역할 불가), 사진 보기는 로그인한 사람 모두.
 
 ## 기록 저장
 
@@ -33,7 +64,7 @@
 
 `projects`는 현장명·단계·날짜 형식·착공/준공 순서를 검사합니다.
 `startTbd=true`이면 착공일은 빈 문자열로 저장합니다. 금액 계산은 기존 프론트 계산을 유지합니다.
-나머지 업무의 세부 입력 검증·권한 검사·업무별 일괄 처리는 후속 단계에서 추가합니다.
+나머지 업무의 세부 입력 검증·업무별 일괄 처리는 후속 단계에서 추가합니다.
 
 ### 현장과 관련 기록
 
@@ -54,7 +85,7 @@
 사용자가 준 파일 이름 대신 서버가 만든 UUID로 저장합니다.
 서버 내부 임시 파일에 쓴 뒤 최종 위치로 옮기며, 조회 응답에 `nosniff`, `no-store`를 설정합니다.
 휴대폰 사진 줄이기는 기존 `frontend/src/api/photos.js`가 담당합니다.
-로그인과 사진 열람 권한은 아직 구현 전입니다.
+사진 보기는 로그인한 사람만, 올리기는 입력 권한이 있는 역할만 합니다.
 
 ## 오류
 

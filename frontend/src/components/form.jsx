@@ -197,6 +197,9 @@ function Field({ f, value, values, set }) {
       <input
         id={id}
         type={f.type || "text"}
+        autoComplete={
+          f.type === "password" ? f.ac || "new-password" : undefined
+        }
         inputMode={f.type === "number" ? "numeric" : undefined}
         step={f.type === "number" ? "any" : undefined}
         list={f.list || (f.vendorPick ? "dl-" + f.k : undefined)}
@@ -232,7 +235,9 @@ function FormSheet({ cfg }) {
       }
     });
     try {
-      const dr = JSON.parse(localStorage.getItem(draftKey) || "null");
+      const dr = cfg.noDraft
+        ? null
+        : JSON.parse(localStorage.getItem(draftKey) || "null");
       if (dr && Date.now() - dr.t < 3 * 864e5) {
         const v = { ...base, ...dr.v };
         return { values: cfg.onRestore ? cfg.onRestore(v) : v, restored: true };
@@ -261,9 +266,16 @@ function FormSheet({ cfg }) {
   }, [init.restored]);
 
   // 입력할 때마다 임시 저장
+  // 비밀번호 칸은 임시 저장하지 않습니다.
   const keepDraft = (v) => {
+    if (cfg.noDraft) return;
+    const safe = { ...v };
+    fields.forEach((f) => f.type === "password" && delete safe[f.k]);
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ t: Date.now(), v }));
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({ t: Date.now(), v: safe }),
+      );
     } catch {
       /* 무시 */
     }

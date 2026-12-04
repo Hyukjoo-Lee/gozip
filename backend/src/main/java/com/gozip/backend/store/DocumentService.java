@@ -1,5 +1,6 @@
 package com.gozip.backend.store;
 
+import com.gozip.backend.auth.CurrentAccount;
 import com.gozip.backend.common.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -49,45 +50,59 @@ public class DocumentService {
   }
 
   @Transactional(readOnly = true)
-  public Map<String, List<ObjectNode>> snapshot() {
+  public Map<String, List<ObjectNode>> snapshot(CurrentAccount me) {
     Map<String, List<ObjectNode>> result = new LinkedHashMap<>();
     var all = documents.findAll();
     for (String collection : COLLECTIONS) {
       result.put(
         collection,
-        all
-          .stream()
-          .filter(d -> d.collection.equals(collection))
-          .map(this::read)
-          .toList()
+        !Access.canRead(me, collection)
+          ? List.of()
+          : all
+              .stream()
+              .filter(d -> d.collection.equals(collection))
+              .map(d -> Access.hide(me, collection, read(d)))
+              .toList()
       );
     }
     return result;
   }
 
   @Transactional(readOnly = true)
-  public List<ObjectNode> list(String collection) {
+  public List<ObjectNode> list(CurrentAccount me, String collection) {
     checkCollection(collection);
+    if (!Access.canRead(me, collection)) return List.of();
     return documents
       .findByCollectionOrderByDocumentId(collection)
       .stream()
-      .map(this::read)
+      .map(d -> Access.hide(me, collection, read(d)))
       .toList();
   }
 
   @Transactional(readOnly = true)
-  public ObjectNode get(String collection, String id) {
+  public ObjectNode get(CurrentAccount me, String collection, String id) {
     checkAddress(collection, id);
-    return read(
-      documents
-        .findById(StoredDocument.key(collection, id))
-        .orElseThrow(this::missing)
+    if (!Access.canRead(me, collection)) me.require("money");
+    return Access.hide(
+      me,
+      collection,
+      read(
+        documents
+          .findById(StoredDocument.key(collection, id))
+          .orElseThrow(this::missing)
+      )
     );
   }
 
   @Transactional
-  public ObjectNode save(String collection, String id, JsonNode input) {
+  public ObjectNode save(
+    CurrentAccount me,
+    String collection,
+    String id,
+    JsonNode input
+  ) {
     checkAddress(collection, id);
+    me.require(Access.writeNeed(collection, id, false));
     if (input == null || !input.isObject()) bad(
       "저장할 내용은 JSON 객체여야 합니다."
     );
@@ -123,6 +138,12 @@ public class DocumentService {
     } else {
       checkVersion(doc, expected);
     }
+    Access.keepHidden(
+      me,
+      collection,
+      row,
+      doc.payload == null ? null : read(doc)
+    );
     if (collection.equals("projects")) validateProject(row);
     Instant now = Instant.now();
     if (doc.updatedAt != null && !now.isAfter(Instant.parse(doc.updatedAt))) {
@@ -140,12 +161,18 @@ public class DocumentService {
       );
     }
     documents.saveAndFlush(doc);
-    return row;
+    return Access.hide(me, collection, row);
   }
 
   @Transactional
-  public void delete(String collection, String id, String expected) {
+  public void delete(
+    CurrentAccount me,
+    String collection,
+    String id,
+    String expected
+  ) {
     checkAddress(collection, id);
+    me.require(Access.writeNeed(collection, id, true));
     // 모든 작업의 잠금 순서: 현장 → 하위 기록.
     if (PROJECT_COLLECTIONS.contains(collection)) {
       var child = documents.findById(StoredDocument.key(collection, id));

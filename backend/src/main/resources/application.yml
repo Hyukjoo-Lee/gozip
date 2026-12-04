@@ -11,8 +11,19 @@ spring:
       max-request-size: 21MB
 gozip:
   photos-directory: ${PHOTO_DIRECTORY:./data/photos}
+  # 계정이 하나도 없을 때만 첫 관리자를 만듭니다. 값은 환경 변수로만 넣습니다.
+  admin:
+    login: ${GOZIP_ADMIN_LOGIN:}
+    password: ${GOZIP_ADMIN_PASSWORD:}
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      # 휴대폰에서 자주 다시 로그인하지 않게 2주 동안 유지합니다(서버를 다시 켜면 다시 로그인).
+      timeout: 14d
+      cookie:
+        http-only: true
+        same-site: lax
   error:
     include-message: never
     include-stacktrace: never

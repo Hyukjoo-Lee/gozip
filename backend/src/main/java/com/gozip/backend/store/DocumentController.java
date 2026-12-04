@@ -1,15 +1,14 @@
 package com.gozip.backend.store;
 
+import com.gozip.backend.auth.CurrentAccount;
 import java.util.List;
 import java.util.Map;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-// 로그인·권한 구현 전에는 로컬 개발/테스트에서만 저장 API를 엽니다.
-@Profile({ "dev", "test" })
+// 로그인한 사람만 씁니다(SecurityConfig). 권한은 DocumentService에서 기록 종류별로 확인합니다.
 @RestController
 @RequestMapping("/api")
 public class DocumentController {
@@ -22,12 +21,12 @@ public class DocumentController {
 
   @GetMapping("/store")
   public Map<String, List<ObjectNode>> snapshot() {
-    return store.snapshot();
+    return store.snapshot(CurrentAccount.get());
   }
 
   @GetMapping("/{collection}")
   public List<ObjectNode> list(@PathVariable String collection) {
-    return store.list(collection);
+    return store.list(CurrentAccount.get(), collection);
   }
 
   @GetMapping("/{collection}/{id}")
@@ -35,7 +34,7 @@ public class DocumentController {
     @PathVariable String collection,
     @PathVariable String id
   ) {
-    return store.get(collection, id);
+    return store.get(CurrentAccount.get(), collection, id);
   }
 
   @PutMapping("/{collection}/{id}")
@@ -44,7 +43,7 @@ public class DocumentController {
     @PathVariable String id,
     @RequestBody JsonNode row
   ) {
-    return store.save(collection, id, row);
+    return store.save(CurrentAccount.get(), collection, id, row);
   }
 
   @DeleteMapping("/{collection}/{id}")
@@ -54,6 +53,6 @@ public class DocumentController {
     @PathVariable String id,
     @RequestParam(defaultValue = "") String updatedAt
   ) {
-    store.delete(collection, id, updatedAt);
+    store.delete(CurrentAccount.get(), collection, id, updatedAt);
   }
 }

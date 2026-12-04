@@ -9,7 +9,7 @@
 // 나중에(서버 연결): MODE가 'server'가 되면 POST /api/photos 로 올리고 /api/photos/<id> 주소로 보여 줍니다.
 //                    화면 코드는 고치지 않아도 됩니다.
 import { MODE } from "./store.js";
-import { BASE_URL } from "./client.js";
+import { BASE_URL, csrfHeader, unauthorized } from "./client.js";
 import { watch } from "../lib/watch.js";
 import { newId } from "../lib/util.js";
 
@@ -151,8 +151,10 @@ async function uploadToServer(blob, type) {
   const res = await fetch(`${BASE_URL}/photos`, {
     method: "POST",
     body: fd,
+    headers: csrfHeader(),
     credentials: "include",
   });
+  if (res.status === 401) unauthorized();
   const code = { 401: "auth", 413: "too_large", 415: "unsupported_type" }[
     res.status
   ];

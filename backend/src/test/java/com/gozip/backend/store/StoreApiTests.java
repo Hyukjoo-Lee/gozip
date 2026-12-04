@@ -2,6 +2,8 @@ package com.gozip.backend.store;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.CookieManager;
+import java.net.HttpCookie;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -46,11 +49,49 @@ abstract class StoreApiTests {
   @Autowired
   JsonMapper json;
 
-  private final HttpClient http = HttpClient.newHttpClient();
+  @Autowired
+  com.gozip.backend.auth.AccountService accountService;
+
+  @Autowired
+  JdbcTemplate jdbcTemplate;
+
+  private CookieManager cookies;
+  private HttpClient http;
 
   @BeforeEach
-  void clearFakeRecords() {
+  void clearFakeRecords() throws Exception {
     documents.deleteAll();
+    jdbcTemplate.update("DELETE FROM erp_accounts");
+    accountService.create("test-admin", "가짜 관리자", "관리자", PASSWORD);
+    loginAs("test-admin");
+  }
+
+  static final String PASSWORD = "fake-password-1";
+
+  // 새 쿠키 저장소로 다시 로그인합니다(역할별 확인용).
+  void loginAs(String loginId) throws Exception {
+    cookies = new CookieManager();
+    http = HttpClient.newBuilder().cookieHandler(cookies).build();
+    assertThat(request("GET", "/auth/me", null).statusCode()).isEqualTo(401);
+    var body = json
+      .createObjectNode()
+      .put("loginId", loginId)
+      .put("password", PASSWORD);
+    assertThat(request("POST", "/auth/login", body).statusCode()).isEqualTo(
+      200
+    );
+  }
+
+  private HttpRequest.Builder builder(URI u) {
+    var token = cookies
+      .getCookieStore()
+      .getCookies()
+      .stream()
+      .filter(c -> c.getName().equals("XSRF-TOKEN"))
+      .map(HttpCookie::getValue)
+      .findFirst()
+      .orElse("");
+    return HttpRequest.newBuilder(u).header("X-XSRF-TOKEN", token);
   }
 
   @Test
@@ -290,7 +331,7 @@ abstract class StoreApiTests {
     assertThat(uploaded.statusCode()).isEqualTo(200);
     String id = body(uploaded).get("id").asString();
     var image = http.send(
-      HttpRequest.newBuilder(uri("/photos/" + id))
+      builder(uri("/photos/" + id))
         .GET()
         .build(),
       HttpResponse.BodyHandlers.ofByteArray()
@@ -318,7 +359,7 @@ abstract class StoreApiTests {
 
   @Test
   void malformedJsonAndMissingPhotoPartReturnClientErrors() throws Exception {
-    var malformed = HttpRequest.newBuilder(uri("/projects/p1"))
+    var malformed = builder(uri("/projects/p1"))
       .header("Content-Type", "application/json")
       .PUT(HttpRequest.BodyPublishers.ofString("{broken"));
     assertThat(
@@ -326,7 +367,7 @@ abstract class StoreApiTests {
         .send(malformed.build(), HttpResponse.BodyHandlers.ofString())
         .statusCode()
     ).isEqualTo(400);
-    var missingFile = HttpRequest.newBuilder(uri("/photos"))
+    var missingFile = builder(uri("/photos"))
       .header("Content-Type", "multipart/form-data; boundary=empty")
       .POST(HttpRequest.BodyPublishers.ofString("--empty--\r\n"));
     assertThat(
@@ -334,6 +375,184 @@ abstract class StoreApiTests {
         .send(missingFile.build(), HttpResponse.BodyHandlers.ofString())
         .statusCode()
     ).isEqualTo(400);
+  }
+
+  @Test
+  void loginIsRequiredAndWrongPasswordIsRejected() throws Exception {
+    cookies = new CookieManager();
+    http = HttpClient.newBuilder().cookieHandler(cookies).build();
+    assertThat(request("GET", "/health", null).statusCode()).isEqualTo(200);
+    assertThat(request("GET", "/store", null).statusCode()).isEqualTo(401);
+    assertThat(request("GET", "/photos/x", null).statusCode()).isEqualTo(401);
+    request("GET", "/auth/me", null);
+    var wrong = json
+      .createObjectNode()
+      .put("loginId", "test-admin")
+      .put("password", "wrong-password");
+    var res = request("POST", "/auth/login", wrong);
+    assertThat(res.statusCode()).isEqualTo(401);
+    assertThat(body(res).get("message").asString()).contains("비밀번호");
+    // CSRF 토큰 없이 보낸 저장은 막힙니다.
+    loginAs("test-admin");
+    var noToken = HttpRequest.newBuilder(uri("/projects/p1"))
+      .header("Content-Type", "application/json")
+      .PUT(
+        HttpRequest.BodyPublishers.ofString(json.writeValueAsString(project()))
+      )
+      .build();
+    assertThat(
+      http.send(noToken, HttpResponse.BodyHandlers.ofString()).statusCode()
+    ).isEqualTo(403);
+    assertThat(request("POST", "/auth/logout", null).statusCode()).isEqualTo(
+      204
+    );
+    assertThat(request("GET", "/store", null).statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void fieldRoleSeesNoMoneyAndCannotOverwriteIt() throws Exception {
+    createProject("p1");
+    var sch = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("trade", "목공")
+      .put("wage", 250000)
+      .put("workers", 2);
+    assertThat(request("PUT", "/schedules/s1", sch).statusCode()).isEqualTo(
+      200
+    );
+    var est = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("title", "견적");
+    assertThat(request("PUT", "/estimates/e1", est).statusCode()).isEqualTo(
+      200
+    );
+    accountService.create("test-field", "가짜 현장팀", "현장", PASSWORD);
+    loginAs("test-field");
+    var data = body(request("GET", "/store", null));
+    assertThat(data.get("estimates").size()).isZero();
+    assertThat(data.get("projects").get(0).has("contract")).isFalse();
+    var mine = (ObjectNode) data.get("schedules").get(0);
+    assertThat(mine.has("wage")).isFalse();
+    assertThat(request("GET", "/estimates/e1", null).statusCode()).isEqualTo(
+      403
+    );
+    // 현장 역할도 공정은 고칠 수 있고, 숨긴 일당은 서버 값 그대로 남습니다.
+    mine.put("workers", 3).put("wage", 1);
+    var saved = request("PUT", "/schedules/s1", mine);
+    assertThat(saved.statusCode()).isEqualTo(200);
+    assertThat(body(saved).has("wage")).isFalse();
+    assertThat(
+      request("PUT", "/projects/p2", project()).statusCode()
+    ).isEqualTo(403);
+    assertThat(request("PUT", "/estimates/e2", est).statusCode()).isEqualTo(
+      403
+    );
+    loginAs("test-admin");
+    var stored = body(request("GET", "/schedules/s1", null));
+    assertThat(stored.get("workers").asInt()).isEqualTo(3);
+    assertThat(stored.get("wage").asInt()).isEqualTo(250000);
+  }
+
+  @Test
+  void viewerCannotWriteAndOnlyAdminDeletesProjectsAndManagesAccounts() throws Exception {
+    var p = createProject("p1");
+    accountService.create("test-view", "가짜 보기", "보기", PASSWORD);
+    accountService.create("test-chief", "가짜 실장", "실장", PASSWORD);
+    loginAs("test-view");
+    assertThat(
+      body(request("GET", "/store", null))
+        .get("projects")
+        .get(0)
+        .has("contract")
+    ).isTrue();
+    assertThat(request("PUT", "/projects/p1", p).statusCode()).isEqualTo(403);
+    assertThat(
+      upload(
+        new byte[] { (byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10 },
+        "image/png"
+      ).statusCode()
+    ).isEqualTo(403);
+    loginAs("test-chief");
+    assertThat(request("PUT", "/projects/p1", p).statusCode()).isEqualTo(200);
+    var latest = body(request("GET", "/projects/p1", null));
+    assertThat(
+      request("DELETE", versioned("/projects/p1", latest), null).statusCode()
+    ).isEqualTo(403);
+    assertThat(request("GET", "/accounts", null).statusCode()).isEqualTo(403);
+    assertThat(
+      request("PUT", "/settings/trades", json.createObjectNode()).statusCode()
+    ).isEqualTo(403);
+    loginAs("test-admin");
+    var list = body(request("GET", "/accounts", null));
+    assertThat(list.size()).isEqualTo(3);
+    String chiefId = null;
+    for (var a : list)
+      if (a.get("loginId").asString().equals("test-chief")) chiefId = a
+        .get("id")
+        .asString();
+    // 역할을 바꾸면 이미 로그인한 사람에게도 바로 적용됩니다.
+    var change = json.createObjectNode().put("active", false);
+    assertThat(
+      request("PUT", "/accounts/" + chiefId, change).statusCode()
+    ).isEqualTo(200);
+    String adminId = null;
+    for (var a : list)
+      if (a.get("loginId").asString().equals("test-admin")) adminId = a
+        .get("id")
+        .asString();
+    var demote = json.createObjectNode().put("role", "실장");
+    assertThat(
+      request("PUT", "/accounts/" + adminId, demote).statusCode()
+    ).isEqualTo(400);
+    var dup = json
+      .createObjectNode()
+      .put("loginId", "TEST-VIEW")
+      .put("name", "중복")
+      .put("role", "보기")
+      .put("password", PASSWORD);
+    assertThat(request("POST", "/accounts", dup).statusCode()).isEqualTo(400);
+    var shortPw = json
+      .createObjectNode()
+      .put("loginId", "new-one")
+      .put("name", "새 사람")
+      .put("role", "보기")
+      .put("password", "short");
+    assertThat(request("POST", "/accounts", shortPw).statusCode()).isEqualTo(
+      400
+    );
+    var wrong = json
+      .createObjectNode()
+      .put("loginId", "test-chief")
+      .put("password", PASSWORD);
+    cookies = new CookieManager();
+    http = HttpClient.newBuilder().cookieHandler(cookies).build();
+    request("GET", "/auth/me", null);
+    assertThat(request("POST", "/auth/login", wrong).statusCode()).isEqualTo(
+      401
+    );
+  }
+
+  @Test
+  void ownPasswordChangeNeedsCurrentPassword() throws Exception {
+    var bad = json
+      .createObjectNode()
+      .put("current", "nope-nope")
+      .put("next", "new-password-2");
+    assertThat(request("POST", "/auth/password", bad).statusCode()).isEqualTo(
+      400
+    );
+    var ok = json
+      .createObjectNode()
+      .put("current", PASSWORD)
+      .put("next", "new-password-2");
+    assertThat(request("POST", "/auth/password", ok).statusCode()).isEqualTo(
+      204
+    );
+    var me = body(request("GET", "/auth/me", null));
+    assertThat(me.get("role").asString()).isEqualTo("관리자");
+    assertThat(me.has("passwordHash")).isFalse();
   }
 
   private ObjectNode project() {
@@ -379,7 +598,7 @@ abstract class StoreApiTests {
     String path,
     JsonNode row
   ) throws Exception {
-    var request = HttpRequest.newBuilder(uri(path))
+    var request = builder(uri(path))
       .header("Content-Type", "application/json")
       .method(
         method,
@@ -406,7 +625,7 @@ abstract class StoreApiTests {
       List.of(before, bytes, after)
     );
     return http.send(
-      HttpRequest.newBuilder(uri("/photos"))
+      builder(uri("/photos"))
         .header("Content-Type", "multipart/form-data; boundary=photo-boundary")
         .POST(publisher)
         .build(),

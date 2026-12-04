@@ -20,21 +20,25 @@ export default function DevTools() {
     if (!confirm("이 브라우저에 저장된 내용을 모두 지울까요?")) return;
     if (replaceAll({})) toast("모두 지웠습니다.");
   };
+  // 서버 저장 모드에서는 역할을 로그인한 계정으로 정하므로 바꿔 보기를 숨깁니다.
+  if (MODE === "server") return null;
   return (
     <div className="dev-tools">
       <div className="nav-h">개발용</div>
-      <label>
-        역할{" "}
-        <select
-          value={myRole()}
-          onChange={(e) => setRole(e.target.value)}
-          aria-label="역할 바꿔 보기"
-        >
-          {ROLES.map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
-      </label>
+      {MODE === "local" && (
+        <label>
+          역할{" "}
+          <select
+            value={myRole()}
+            onChange={(e) => setRole(e.target.value)}
+            aria-label="역할 바꿔 보기"
+          >
+            {ROLES.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {MODE === "local" && (
         <div className="row">
           <button type="button" onClick={seed}>

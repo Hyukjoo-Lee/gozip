@@ -8,6 +8,56 @@ import { MODE } from "../api/store.js";
 import { has, myRole, readOnly, VIEW_NEED } from "../lib/perm.js";
 import { FormHost } from "../components/form.jsx";
 import DevTools from "../dev/DevTools.jsx";
+import { changeMyPassword, getMe, logout } from "../api/session.js";
+import { openForm } from "../components/form.jsx";
+import { toast } from "../components/toast.js";
+
+// 내 비밀번호 바꾸기(서버 저장 모드)
+function editMyPassword() {
+  openForm({
+    title: "내 비밀번호 바꾸기",
+    data: {},
+    fields: [
+      {
+        k: "current",
+        label: "지금 비밀번호 *",
+        type: "password",
+        ac: "current-password",
+        req: 1,
+        full: 1,
+      },
+      {
+        k: "next",
+        label: "새 비밀번호 (8자 이상) *",
+        type: "password",
+        req: 1,
+        full: 1,
+      },
+      {
+        k: "again",
+        label: "새 비밀번호 한 번 더 *",
+        type: "password",
+        req: 1,
+        full: 1,
+      },
+    ],
+    noDraft: true,
+    onSave: async (o) => {
+      if (o.next !== o.again) {
+        toast("새 비밀번호 두 칸이 서로 다릅니다.");
+        return false;
+      }
+      try {
+        await changeMyPassword(o.current, o.next);
+      } catch (e) {
+        toast(e.status ? e.message : "서버에 연결하지 못했습니다.");
+        return false;
+      }
+      toast("비밀번호를 바꿨습니다.");
+      return true;
+    },
+  });
+}
 
 // 메뉴. 화면별 필요한 권한은 VIEW_NEED(lib/perm.js) 한 곳에서 정합니다. 묶음 제목(h)은 need로 따로 정합니다(원본 data-need).
 const MENU = [
@@ -109,8 +159,22 @@ export default function MainLayout() {
           )}
           <div className="foot">
             <div id="whoami">
-              {MODE === "server" || role !== "관리자" ? role : ""}
+              {MODE === "server"
+                ? `${getMe()?.name || ""} · ${role}`
+                : role !== "관리자"
+                  ? role
+                  : ""}
             </div>
+            {MODE === "server" && (
+              <div className="row me-btns">
+                <button type="button" onClick={editMyPassword}>
+                  비밀번호
+                </button>
+                <button type="button" onClick={logout}>
+                  로그아웃
+                </button>
+              </div>
+            )}
             <div id="mode">
               {MODE === "local" ? "이 브라우저에만 저장" : "서버에 저장"}
             </div>
