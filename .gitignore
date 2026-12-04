@@ -5,6 +5,7 @@ node_modules/
 
 # 운영 데이터 내보내기(고객 개인 정보 포함) — git에 올리지 않음
 data-export/
+docs/data_*.json
 
 # 서버 실행 기록 (run.bat이 만듦)
 logs/

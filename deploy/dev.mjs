@@ -44,7 +44,11 @@ export function initialize(projectRoot = root) {
   }
   for (const key of Object.values(secretKeys)) {
     // 특수문자도 받습니다. 다만 따옴표·역슬래시·$·`·#·공백은 .env와 DB 계정 만들기에서 깨지므로 뺍니다.
-    if (!/^[A-Za-z0-9!%&()*+,./:;<=>?@[\]^_{|}~-]{10,128}$/.test(config[key] || "")) {
+    if (
+      !/^[A-Za-z0-9!%&()*+,./:;<=>?@[\]^_{|}~-]{10,128}$/.test(
+        config[key] || "",
+      )
+    ) {
       throw new Error(
         `${key}는 10~128자로 설정해 주세요. 영문·숫자와 특수문자를 쓸 수 있고, 따옴표(' ")·역슬래시·$·\`·#·공백은 쓸 수 없습니다.`,
       );
@@ -148,7 +152,7 @@ function gradle(args, env) {
   else run(join(cwd, "gradlew"), args, { cwd, env });
 }
 
-export function main(command) {
+export function main(command, options = []) {
   if (+process.versions.node.split(".")[0] < 24)
     throw new Error("Node.js 24 이상이 필요합니다.");
   if (command === "frontend") {
@@ -161,6 +165,49 @@ export function main(command) {
         env: { ...process.env, VITE_STORE_MODE: "server" },
       },
     );
+    return;
+  }
+  if (command === "import-data") {
+    const fileIndex = options.indexOf("--file");
+    if (
+      fileIndex < 0 ||
+      !options[fileIndex + 1] ||
+      options.filter((x) => x === "--file").length !== 1 ||
+      options.some(
+        (x, i) => i !== fileIndex && i !== fileIndex + 1 && x !== "--apply",
+      )
+    ) {
+      throw new Error(
+        "사용법: node deploy/dev.mjs import-data --file <JSON 경로> [--apply]",
+      );
+    }
+    if (!existsSync(join(root, "deploy/oracle/.env")))
+      throw new Error("먼저 init과 db-up으로 로컬 DB를 준비해 주세요.");
+    const file = resolve(options[fileIndex + 1]);
+    if (!existsSync(file))
+      throw new Error("입력 JSON 파일을 찾을 수 없습니다.");
+    const report = join(
+      root,
+      "data-export",
+      `import-${Date.now()}-${randomBytes(4).toString("hex")}.json`,
+    );
+    const apply = options.includes("--apply");
+    console.log(
+      apply
+        ? "기존 기록 백업 → 중복 재검사 → 전체 입력·원본 비교 후 커밋합니다."
+        : "JSON과 대상 DB를 검사합니다. DB는 변경하지 않습니다.",
+    );
+    gradle(
+      [
+        "importData",
+        `-PimportFile64=${Buffer.from(file).toString("base64url")}`,
+        `-PimportReport64=${Buffer.from(report).toString("base64url")}`,
+        `-PimportApply=${apply}`,
+        "--no-daemon",
+      ],
+      backendEnvironment(initialize()),
+    );
+    console.log(`이관 보고서: ${report}`);
     return;
   }
   if (
@@ -208,7 +255,7 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   try {
-    main(process.argv[2]);
+    main(process.argv[2], process.argv.slice(3));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

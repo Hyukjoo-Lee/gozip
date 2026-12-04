@@ -40,3 +40,14 @@ tasks.register('oracleTest') {
 	group = 'verification'
 	dependsOn tasks.named('test')
 }
+
+tasks.register('importData', JavaExec) {
+	group = 'application'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.gozip.backend.migration.DataImport'
+	def source = providers.gradleProperty('importFile64')
+	def report = providers.gradleProperty('importReport64')
+	doFirst {
+		args new String(Base64.urlDecoder.decode(source.get()), 'UTF-8'), new String(Base64.urlDecoder.decode(report.get()), 'UTF-8'), providers.gradleProperty('importApply').getOrElse('false')
+	}
+}
