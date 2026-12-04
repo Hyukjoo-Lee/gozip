@@ -126,6 +126,10 @@ Java·YAML 포맷은 `backend`에서 처음 한 번 `npm ci` 후 `npm run format
 
 ## Windows 이전·운영 준비
 
+JSON 기록 이관은 [이관 안내](docs/import-data.md)를 봅니다. `node deploy/dev.mjs import-data --file <경로>`로 검사하고,
+백엔드를 잠시 종료한 뒤 같은 명령에 `--apply`를 추가하여 적용합니다.
+원본·백업·보고서는 git에서 제외하며 로그인 계정은 유지합니다.
+
 새 PC에서는 코드를 복제하고 공통 도구·프론트 의존성을 설치한 뒤 같은 실행 명령을 사용합니다.
 DB 구조는 Flyway로 생성됩니다. 데이터·사진·비밀 설정은 Git에 포함되지 않으므로 별도로 이전해야 합니다.
 이전 절차와 검증 범위는 [Oracle 안내](docs/oracle.md)에 정리했습니다.
