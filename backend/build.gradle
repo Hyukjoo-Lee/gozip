@@ -51,3 +51,12 @@ tasks.register('importData', JavaExec) {
 		args new String(Base64.urlDecoder.decode(source.get()), 'UTF-8'), new String(Base64.urlDecoder.decode(report.get()), 'UTF-8'), providers.gradleProperty('importApply').getOrElse('false')
 	}
 }
+
+tasks.register('migrateStore', JavaExec) {
+	group = 'application'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.gozip.backend.migration.RelationalMigration'
+	doFirst {
+		args new String(Base64.urlDecoder.decode(providers.gradleProperty('migrationReport64').get()), 'UTF-8'), providers.gradleProperty('migrationApply').getOrElse('false')
+	}
+}

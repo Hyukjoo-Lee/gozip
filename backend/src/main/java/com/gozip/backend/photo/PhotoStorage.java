@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,11 +32,16 @@ public class PhotoStorage {
     "image/webp"
   );
   private final Path directory;
+  private final JdbcTemplate jdbc;
 
   public record Photo(Resource resource, String contentType) {}
 
-  public PhotoStorage(@Value("${gozip.photos-directory}") String directory) {
+  public PhotoStorage(
+    @Value("${gozip.photos-directory}") String directory,
+    JdbcTemplate jdbc
+  ) {
     this.directory = Path.of(directory).toAbsolutePath().normalize();
+    this.jdbc = jdbc;
   }
 
   public String save(MultipartFile file) throws IOException {
@@ -81,6 +87,33 @@ public class PhotoStorage {
       );
     } finally {
       Files.deleteIfExists(temporary);
+    }
+    Path saved = directory.resolve(id + "." + extension);
+    try {
+      String hash;
+      try (InputStream content = Files.newInputStream(saved)) {
+        var digest = java.security.MessageDigest.getInstance("SHA-256");
+        try (
+          var stream = new java.security.DigestInputStream(content, digest)
+        ) {
+          stream.transferTo(java.io.OutputStream.nullOutputStream());
+        }
+        hash = java.util.HexFormat.of().formatHex(digest.digest());
+      }
+      jdbc.update(
+        "INSERT INTO ERP_PHOTOS (id,storage_state,storage_key,content_type,byte_size,sha256,uploaded_at) VALUES (?,'LOCAL',?,?,?,?,SYSTIMESTAMP)",
+        id,
+        id + "." + extension,
+        TYPES.get(extension),
+        Files.size(saved),
+        hash
+      );
+    } catch (
+      java.security.NoSuchAlgorithmException
+      | RuntimeException failure
+    ) {
+      Files.deleteIfExists(saved);
+      throw new IOException("사진 정보를 저장하지 못했습니다.", failure);
     }
     return id;
   }

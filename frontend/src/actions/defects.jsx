@@ -4,7 +4,7 @@ import { openForm } from "../components/form.jsx";
 import { toast } from "../components/toast.js";
 import { PhotoBox } from "../components/photos.jsx";
 import { Warranty } from "../components/defects.jsx";
-import { byId, getState, getTrades, remove, save } from "../api/store.js";
+import { MODE, byId, getState, getTrades, remove, save } from "../api/store.js";
 import { deny, has } from "../lib/perm.js";
 import { today } from "../lib/util.js";
 import { D_CHARGE, D_PLACES, D_STATUS } from "../lib/defect.js";
@@ -138,7 +138,7 @@ export function editDefect(id, pid) {
       const did = await save("defects", o);
       if (!did) return false;
       // 방문 일정 연결: 공정 일정에 하루짜리 '(하자)' 공정으로 넣습니다.
-      if (o.visitDate && o.addSchedule) {
+      if (MODE === "local" && o.visitDate && o.addSchedule) {
         const S2 = getState();
         const ex =
           o.scheduleId &&
@@ -175,7 +175,8 @@ export function editDefect(id, pid) {
     onDelete: id
       ? async () => {
           const s = d.scheduleId && byId(getState(), "schedules", d.scheduleId);
-          if (s && !(await remove("schedules", s.id))) return false;
+          if (MODE === "local" && s && !(await remove("schedules", s.id)))
+            return false;
           return remove("defects", id, d.updatedAt);
         }
       : null,

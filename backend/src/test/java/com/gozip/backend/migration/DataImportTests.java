@@ -41,13 +41,24 @@ class DataImportTests {
       .load()
       .migrate();
     try (var s = db.createStatement()) {
+      s.executeUpdate(
+        "UPDATE erp_storage_state SET storage_state='PENDING' WHERE id=1"
+      );
       s.executeUpdate("DELETE FROM erp_documents");
     }
   }
 
   @AfterEach
   void close() throws Exception {
-    if (db != null) db.close();
+    if (db != null) {
+      try (var s = db.createStatement()) {
+        s.executeUpdate("DELETE FROM erp_documents");
+        s.executeUpdate(
+          "UPDATE erp_storage_state SET storage_state='ACTIVE' WHERE id=1"
+        );
+      }
+      db.close();
+    }
   }
 
   ObjectNode source() {

@@ -18,9 +18,11 @@
 - [x] Oracle·백엔드 재시작 후 기록·사진 유지와 Flyway 재실행 확인 (macOS)
 - [x] README와 Oracle 설정·이전 안내 갱신
 - [x] H2 의존성·프로필·중복 테스트 제거, 기본 DB 테스트를 Oracle GOZIP_TEST로 통일
-- [ ] 제공받을 JSON의 구조·중복·연결 관계 확인 후 Oracle INSERT
+- [x] 제공받은 JSON 224건 구조·중복·연결 관계 확인 후 Oracle INSERT
 - [ ] Windows 실기기 신규 설치·실행 검증
-- [ ] 업무별 테이블 설계·Data Pump 이전·복원 도구·운영 계정과 백업
+- [x] 업무별 테이블 설계 초안·컬럼 사전·검토용 DDL 작성 (`docs/erd-relational.md`, 새 테이블 23개)
+- [x] 업무별 테이블 생성·최신 224건 변환·백엔드 저장 경로 전환·원본 대조 (관리 테이블 포함 신규 24개)
+- [ ] Data Pump 이전·복원 도구·운영 계정과 백업
 
 ## 서버 연결 1차 (2026-12-04)
 - [x] Java 21 / Gradle 실행 확인, JPA·개발 H2 파일 DB 연결
@@ -61,6 +63,7 @@
 - [x] 공통 오류 응답 / 예외 처리 (성공은 기존 기록 형식 유지)
 - [x] 헬스 체크 API (`GET /api/health`) — 프론트 대시보드에서 사용 중
 - [x] 로그인 / 인증 (Spring Security, 서버 세션 + CSRF 쿠키, 역할별 서버 권한 검사)
+- [x] 실시간 반영 (SSE `/api/events`, 바뀐 기록만 다시 읽기, 권한별로 걸러 보내기)
 - [ ] 업무별 도메인 API 개발
 - [x] 개발/운영 환경 설정 분리 (application-dev.yml / application-prod.yml)
 

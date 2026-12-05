@@ -1,44 +1,20 @@
 package com.gozip.backend.store;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Lob;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
-
-@Entity
-@Table(
-  name = "erp_documents",
-  indexes = {
-    @Index(name = "idx_documents_collection", columnList = "collection_name"),
-    @Index(name = "idx_documents_project", columnList = "project_id"),
-  }
-)
+/** API 호환용 메모리 객체. payload는 업무 테이블에서 복원하며 DB에 저장하지 않습니다. */
 class StoredDocument {
 
-  @Id
-  @Column(length = 170)
   String documentKey;
 
-  @Column(name = "collection_name", nullable = false, length = 30)
   String collection;
 
-  @Column(nullable = false, length = 128)
   String documentId;
 
-  @Column(name = "project_id", length = 128)
   String projectId;
 
-  @Column(nullable = false, length = 40)
   String updatedAt;
 
-  @Lob
-  @Column(nullable = false)
   String payload;
 
-  @Version
   Long revision;
 
   protected StoredDocument() {}

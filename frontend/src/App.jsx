@@ -15,7 +15,7 @@ import NotFound from "./pages/NotFound.jsx";
 import RequirePerm from "./components/RequirePerm.jsx";
 import { VIEW_NEED } from "./lib/perm.js";
 import { useEffect } from "react";
-import { loadStore, MODE, useStoreStatus } from "./api/store.js";
+import { loadStore, MODE, startLive, useStoreStatus } from "./api/store.js";
 import { checkSession, useSession } from "./api/session.js";
 import Login from "./pages/Login.jsx";
 
@@ -63,9 +63,12 @@ function Erp() {
     const refresh = () => {
       if (!document.hidden) loadStore();
     };
-    const timer = setInterval(refresh, 15000);
+    // 바뀐 내용은 실시간 연결로 바로 받습니다. 연결이 안 될 때를 대비해 1분마다, 창으로 돌아올 때도 새로 읽습니다.
+    const stopLive = startLive();
+    const timer = setInterval(refresh, 60000);
     window.addEventListener("focus", refresh);
     return () => {
+      stopLive();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };

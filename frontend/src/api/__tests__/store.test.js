@@ -139,6 +139,38 @@ describe("서버 저장", () => {
     expect(store.getState().projects[0].name).toBe("새로 저장");
   });
 
+  it("하자 저장 후 서버에서 함께 저장한 방문 공정과 새 버전을 읽는다", async () => {
+    const store = await import("../store.js");
+    await store.loadStore();
+    const defect = {
+      id: "d1",
+      projectId: "p1",
+      scheduleId: "s1",
+      updatedAt: "new-defect",
+    };
+    const schedule = {
+      id: "s1",
+      projectId: "p1",
+      defectId: "d1",
+      updatedAt: "new-schedule",
+    };
+    api.put.mockResolvedValue(defect);
+    api.get.mockResolvedValue(
+      snapshot({ defects: [defect], schedules: [schedule] }),
+    );
+    expect(await store.save("defects", { id: "d1", projectId: "p1" })).toBe(
+      "d1",
+    );
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(store.getState().schedules).toEqual([schedule]);
+    expect(store.getState().defects).toEqual([defect]);
+    api.get.mockResolvedValue(snapshot());
+    api.delete.mockResolvedValue("");
+    expect(await store.remove("defects", "d1")).toBe(true);
+    expect(api.delete).toHaveBeenCalledTimes(1);
+    expect(store.getState().schedules).toEqual([]);
+  });
+
   it("서버 전체 비우기를 막고 잘못된 조회 응답은 적용하지 않는다", async () => {
     const store = await import("../store.js");
     await store.loadStore();

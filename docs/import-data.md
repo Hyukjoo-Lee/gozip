@@ -1,5 +1,8 @@
 # JSON 기록 이관
 
+> 이전 공통 JSON 저장 단계의 도구입니다. 업무별 테이블이 활성화된 뒤에는 입력을 차단합니다.
+> 이미 옮긴 기록의 업무 테이블 변환은 [migrate-store 안내](migrate-store.md)를 사용합니다. 원본 파일을 다시 넣지 않습니다.
+
 로컬 GOZIP_DEV의 기존 공통 기록 테이블에 원본을 넣는 전용 도구입니다.
 로그인 계정·비밀번호는 변경하지 않으며 웹 API나 실시간 변경 이벤트를 실행하지 않습니다.
 
@@ -29,7 +32,8 @@ node deploy/dev.mjs import-data --file docs/data_2026-12-04.json --apply
 - 보고서 `mode=applied`는 DB 커밋 완료를 뜻합니다. `pending` 또는 실행 실패 시에는 대상 DB 상태를 먼저 확인합니다.
 - 이미 이관한 파일의 재실행은 ID 충돌로 중단됩니다. 지우거나 덮어쓰는 옵션은 없습니다.
 
-완료 후 `node deploy/dev.mjs backend`로 서버를 다시 켜고 화면에서 확인합니다.
+이전 공통 테이블 입력이 끝나면 `node deploy/dev.mjs migrate-store --apply`로 업무 테이블 변환·대조를 완료합니다.
+이후 `node deploy/dev.mjs backend`로 서버를 다시 켜고 화면에서 확인합니다.
 검사·이관은 로컬 `127.0.0.1`의 FREEPDB1 / GOZIP_DEV에만 허용합니다.
 명령은 맥·Windows 공통이며 입력 경로의 공백과 한글을 지원합니다.
 

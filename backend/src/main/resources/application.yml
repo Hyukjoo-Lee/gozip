@@ -3,6 +3,9 @@ spring:
     name: gozip
   profiles:
     default: dev
+  jackson:
+    deserialization:
+      use-big-decimal-for-floats: true
   jpa:
     open-in-view: false
   servlet:

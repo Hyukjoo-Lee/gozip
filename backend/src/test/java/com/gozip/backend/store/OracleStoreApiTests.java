@@ -55,6 +55,12 @@ class OracleStoreApiTests extends StoreApiTests {
         "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = 1",
         Integer.class
       )
-    ).isEqualTo(2);
+    ).isEqualTo(3);
+    assertThat(
+      jdbc.queryForObject(
+        "SELECT storage_state FROM ERP_STORAGE_STATE WHERE id=1",
+        String.class
+      )
+    ).isEqualTo("ACTIVE");
   }
 }

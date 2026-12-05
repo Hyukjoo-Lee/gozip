@@ -5,7 +5,7 @@ import { COLS, DEFAULT_TRADES } from "../lib/constants.js";
 import { newId } from "../lib/util.js";
 import { toast } from "../components/toast.js";
 import { watch } from "../lib/watch.js";
-import { api } from "./client.js";
+import { api, BASE_URL } from "./client.js";
 import { SITE_COLS } from "../lib/site.js";
 
 export const MODE = import.meta.env.VITE_STORE_MODE || "local";
@@ -177,20 +177,43 @@ export async function save(col, obj) {
       return null;
     }
   }
+  const next = withRow(col, row);
+  if (MODE === "server") {
+    S = next;
+    W.emit();
+    // 서버가 하자·방문 공정을 한 번에 저장하므로 연결된 기록의 새 버전도 읽습니다.
+    if (col === "defects" || col === "schedules") {
+      if (loading) await loading;
+      await loadStore();
+    }
+    return id;
+  }
+  return commit(next) ? id : null;
+}
+
+// 지금 데이터(S)에 기록 하나를 넣거나 바꾼 새 데이터
+function withRow(col, row) {
   const next = { ...S };
   const arr =
     col === "schedules" ? [...S.schedules, ...S.trash] : [...(S[col] || [])];
-  const i = arr.findIndex((x) => x.id === id);
+  const i = arr.findIndex((x) => x.id === row.id);
   if (i >= 0) arr[i] = row;
   else arr.push(row);
   if (col === "schedules") splitTrash(next, arr);
   else next[col] = arr;
-  if (MODE === "server") {
-    S = next;
-    W.emit();
-    return id;
+  return next;
+}
+
+// 지금 데이터(S)에서 기록 하나를 뺀 새 데이터. 현장이면 딸린 기록도 뺍니다(서버와 같음).
+function withoutRow(col, id) {
+  const next = { ...S, [col]: (S[col] || []).filter((x) => x.id !== id) };
+  if (col === "schedules") next.trash = S.trash.filter((x) => x.id !== id);
+  if (col === "projects") {
+    for (const c of [...SITE_COLS, "quotes", "trash"]) {
+      next[c] = S[c].filter((x) => x.projectId !== id);
+    }
   }
-  return commit(next) ? id : null;
+  return next;
 }
 
 // 삭제
@@ -211,18 +234,17 @@ export async function remove(col, id, expectedUpdatedAt) {
       return false;
     }
   }
-  const next = { ...S, [col]: (S[col] || []).filter((x) => x.id !== id) };
-  if (col === "schedules") next.trash = S.trash.filter((x) => x.id !== id);
   if (MODE === "server") {
-    if (col === "projects") {
-      for (const c of [...SITE_COLS, "quotes", "trash"]) {
-        next[c] = S[c].filter((x) => x.projectId !== id);
-      }
-    }
-    S = next;
+    S = withoutRow(col, id);
     W.emit();
+    if (col === "defects" || col === "schedules") {
+      if (loading) await loading;
+      await loadStore();
+    }
     return true;
   }
+  const next = { ...S, [col]: (S[col] || []).filter((x) => x.id !== id) };
+  if (col === "schedules") next.trash = S.trash.filter((x) => x.id !== id);
   return commit(next);
 }
 
@@ -241,4 +263,65 @@ export function replaceAll(data) {
   );
   splitTrash(next, next.schedules);
   return commit(next);
+}
+
+// ===== 실시간 반영 (서버 저장 모드) =====
+// 서버가 "무엇이 바뀌었다"를 보내면(/api/events), 그 기록만 다시 받아 화면에 반영합니다.
+// 알림은 받은 순서대로 하나씩 처리해서, 늦게 온 응답이 새 내용을 덮지 않게 합니다.
+let queue = Promise.resolve();
+const rowOf = (col, id) =>
+  (col === "schedules" ? [...S.schedules, ...S.trash] : S[col] || []).find(
+    (x) => x.id === id,
+  );
+
+async function applyChange(e) {
+  if (!status.ready || !COLLECTIONS.includes(e.collection)) return;
+  const cur = rowOf(e.collection, e.id);
+  if (e.op === "delete") {
+    if (!cur && e.collection !== "projects") return;
+    S = withoutRow(e.collection, e.id);
+    W.emit();
+    return;
+  }
+  // 내가 방금 저장한 것처럼 이미 같은 내용이면 건너뜁니다.
+  if (cur && cur.updatedAt === e.updatedAt) return;
+  let row;
+  try {
+    row = await api.get(`/${e.collection}/${encodeURIComponent(e.id)}`);
+  } catch (err) {
+    if (err.status === 404 && cur) {
+      S = withoutRow(e.collection, e.id);
+      W.emit();
+    }
+    return;
+  }
+  S = withRow(e.collection, row);
+  W.emit();
+}
+
+let source = null;
+// 연결을 엽니다. 끊겼다가 다시 붙으면 그사이 놓친 것이 있을 수 있어 전체를 새로 읽습니다.
+export function startLive() {
+  if (MODE !== "server" || source || typeof EventSource === "undefined")
+    return () => {};
+  let opened = false;
+  source = new EventSource(`${BASE_URL}/events`, { withCredentials: true });
+  source.addEventListener("ready", () => {
+    if (opened) loadStore();
+    opened = true;
+  });
+  source.addEventListener("change", (m) => {
+    let e;
+    try {
+      e = JSON.parse(m.data);
+    } catch {
+      return;
+    }
+    queue = queue.then(() => applyChange(e)).catch(() => {});
+  });
+  const s = source;
+  return () => {
+    s.close();
+    if (source === s) source = null;
+  };
 }

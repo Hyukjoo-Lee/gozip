@@ -211,6 +211,26 @@ public final class DataImport {
     require(db.getAutoCommit(), "독립된 트랜잭션 연결이 필요합니다.");
     db.setAutoCommit(false);
     try {
+      try (
+        var s = db.prepareStatement(
+          "SELECT COUNT(*) FROM user_tables WHERE table_name='ERP_STORAGE_STATE'"
+        );
+        var rs = s.executeQuery()
+      ) {
+        rs.next();
+        if (rs.getInt(1) > 0) try (
+          var state = db.createStatement();
+          var states = state.executeQuery(
+            "SELECT storage_state FROM ERP_STORAGE_STATE WHERE id=1 FOR UPDATE"
+          )
+        ) {
+          states.next();
+          require(
+            !"ACTIVE".equals(states.getString(1)),
+            "업무별 테이블 전환 후에는 보관용 JSON 테이블에 입력할 수 없습니다."
+          );
+        }
+      }
       try (var s = db.createStatement()) {
         s.execute("LOCK TABLE erp_documents IN EXCLUSIVE MODE NOWAIT");
       }

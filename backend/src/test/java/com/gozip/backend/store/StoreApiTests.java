@@ -181,7 +181,12 @@ abstract class StoreApiTests {
         request(
           "PUT",
           "/" + collection + "/related",
-          json.createObjectNode().put("projectId", "p1").put("trashed", true)
+          collection.equals("schedules")
+            ? json
+                .createObjectNode()
+                .put("projectId", "p1")
+                .put("trashed", true)
+            : json.createObjectNode().put("projectId", "p1")
         ).statusCode()
       ).isEqualTo(200);
       assertThat(
@@ -229,16 +234,12 @@ abstract class StoreApiTests {
     var quote = json
       .createObjectNode()
       .put("projectId", "p1")
-      .put("source", "가".repeat(32000));
-    quote.putArray("items").addObject().put("qty", 3.3).put("price", 12345);
+      .put("state", "가".repeat(32000));
     var response = request("PUT", "/quotes/q1", quote);
     assertThat(response.statusCode()).isEqualTo(200);
-    assertThat(body(request("GET", "/quotes/q1", null)).get("items")).isEqualTo(
-      quote.get("items")
-    );
     assertThat(
       body(request("GET", "/quotes/q1", null))
-        .get("source")
+        .get("state")
         .asString()
     ).hasSize(32000);
     var schedule = json
@@ -553,6 +554,243 @@ abstract class StoreApiTests {
     var me = body(request("GET", "/auth/me", null));
     assertThat(me.get("role").asString()).isEqualTo("관리자");
     assertThat(me.has("passwordHash")).isFalse();
+  }
+
+  @Test
+  void changesArePushedLiveAndMoneyChangesAreHiddenFromFieldRole() throws Exception {
+    createProject("p1");
+    accountService.create("test-field", "가짜 현장팀", "현장", PASSWORD);
+    var adminHttp = http;
+    var adminCookies = cookies;
+    loginAs("test-field");
+    var fieldEvents = openEvents();
+    cookies = adminCookies;
+    http = adminHttp;
+    var adminEvents = openEvents();
+    var est = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("title", "견적");
+    assertThat(request("PUT", "/estimates/e1", est).statusCode()).isEqualTo(
+      200
+    );
+    var sch = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("trade", "목공");
+    assertThat(request("PUT", "/schedules/s1", sch).statusCode()).isEqualTo(
+      200
+    );
+    var first = nextChange(adminEvents);
+    assertThat(first.get("collection").asString()).isEqualTo("estimates");
+    assertThat(first.get("op").asString()).isEqualTo("save");
+    assertThat(first.has("title")).isFalse();
+    // '현장' 역할은 견적 알림을 받지 않고 공정 알림부터 받습니다.
+    var fieldFirst = nextChange(fieldEvents);
+    assertThat(fieldFirst.get("collection").asString()).isEqualTo("schedules");
+    assertThat(fieldFirst.get("id").asString()).isEqualTo("s1");
+    var saved = body(request("GET", "/schedules/s1", null));
+    assertThat(
+      request("DELETE", versioned("/schedules/s1", saved), null).statusCode()
+    ).isEqualTo(204);
+    var gone = nextChange(fieldEvents);
+    assertThat(gone.get("op").asString()).isEqualTo("delete");
+    assertThat(gone.get("projectId").asString()).isEqualTo("p1");
+  }
+
+  @Test
+  void typedDetailsPreserveDecimalsMissingEmptyNullAndRejectUnknownFieldsAtomically() throws Exception {
+    createProject("p1");
+    var estimate = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("title", "")
+      .putNull("date");
+    var items = estimate.putArray("items");
+    items.addObject().put("qty", 2.5).put("price", 123.456);
+    items.addObject().put("qty", "01.00").put("price", -50);
+    items
+      .addObject()
+      .put("qty", new java.math.BigDecimal("0.12345678901234567890123456789"))
+      .put("price", new java.math.BigDecimal("1234567890123456.123456789"));
+    var response = request("PUT", "/estimates/e1", estimate);
+    assertThat(response.statusCode()).isEqualTo(200);
+    var saved = body(response);
+    var loaded = body(request("GET", "/estimates/e1", null));
+    assertThat(
+      com.gozip.backend.migration.RelationalMigration.same(saved, loaded)
+    ).isTrue();
+    assertThat(loaded.path("title").asString()).isEmpty();
+    assertThat(loaded.path("date").isNull()).isTrue();
+    assertThat(loaded.has("marginRate")).isFalse();
+    assertThat(
+      jdbcTemplate.queryForObject(
+        "SELECT unit_price FROM ERP_ESTIMATE_ITEMS WHERE estimate_id='e1' AND position=1",
+        java.math.BigDecimal.class
+      )
+    ).isEqualByComparingTo("123.456");
+    assertThat(
+      jdbcTemplate.queryForObject(
+        "SELECT unit_price FROM ERP_ESTIMATE_ITEMS WHERE estimate_id='e1' AND position=3",
+        java.math.BigDecimal.class
+      )
+    ).isEqualByComparingTo("1234567890123456.123456789");
+    var invalid = ((ObjectNode) saved).deepCopy();
+    ((ObjectNode) invalid.path("items").get(1)).put("unknown", "가짜 값");
+    assertThat(request("PUT", "/estimates/e1", invalid).statusCode()).isEqualTo(
+      400
+    );
+    assertThat(
+      com.gozip.backend.migration.RelationalMigration.same(
+        saved,
+        body(request("GET", "/estimates/e1", null))
+      )
+    ).isTrue();
+    // 메타 버전을 갱신한 뒤 발생한 FK 오류도 업무 값·상세·버전을 함께 되돌려야 합니다.
+    var brokenLink = ((ObjectNode) saved)
+      .deepCopy()
+      .put("quoteId", "missing-quote");
+    assertThat(
+      request("PUT", "/estimates/e1", brokenLink).statusCode()
+    ).isEqualTo(409);
+    assertThat(
+      com.gozip.backend.migration.RelationalMigration.same(
+        saved,
+        body(request("GET", "/estimates/e1", null))
+      )
+    ).isTrue();
+  }
+
+  @Test
+  void defectAndVisitSaveMoveAndDeleteAsOneTransaction() throws Exception {
+    createProject("p1");
+    createProject("p2");
+    var defect = json
+      .createObjectNode()
+      .put("projectId", "p1")
+      .put("visitDate", "2026-12-04")
+      .put("addSchedule", true)
+      .put("content", "가짜 하자")
+      .put("trade", "목공");
+    var result = request("PUT", "/defects/d1", defect);
+    assertThat(result.statusCode()).isEqualTo(200);
+    var saved = (ObjectNode) body(result);
+    String sid = saved.path("scheduleId").asString();
+    assertThat(sid).isNotBlank();
+    var schedule = body(request("GET", "/schedules/" + sid, null));
+    assertThat(schedule.path("defectId").asString()).isEqualTo("d1");
+    assertThat(
+      request(
+        "PUT",
+        "/schedules/duplicate",
+        json.createObjectNode().put("projectId", "p1").put("defectId", "d1")
+      ).statusCode()
+    ).isEqualTo(409);
+    assertThat(
+      request(
+        "PUT",
+        "/defects/d1",
+        saved.deepCopy().put("projectId", "p2")
+      ).statusCode()
+    ).isEqualTo(200);
+    assertThat(
+      body(request("GET", "/schedules/" + sid, null))
+        .path("projectId")
+        .asString()
+    ).isEqualTo("p2");
+    assertThat(
+      request("PUT", "/schedules/" + sid, schedule).statusCode()
+    ).isEqualTo(409);
+    var latest = body(request("GET", "/defects/d1", null));
+    assertThat(
+      request("DELETE", versioned("/defects/d1", latest), null).statusCode()
+    ).isEqualTo(204);
+    assertThat(
+      request("GET", "/schedules/" + sid, null).statusCode()
+    ).isEqualTo(404);
+  }
+
+  @Test
+  void sharedQuoteProtectsProjectDeletionAndScheduleDeletionUpdatesDefectVersion() throws Exception {
+    var project = createProject("p1");
+    createProject("p2");
+    request(
+      "PUT",
+      "/quotes/q1",
+      json.createObjectNode().put("projectId", "p1")
+    );
+    var estimate = body(
+      request(
+        "PUT",
+        "/estimates/e1",
+        json.createObjectNode().put("projectId", "p2").put("quoteId", "q1")
+      )
+    );
+    assertThat(
+      request("DELETE", versioned("/projects/p1", project), null).statusCode()
+    ).isEqualTo(409);
+    assertThat(request("GET", "/projects/p1", null).statusCode()).isEqualTo(
+      200
+    );
+    request("DELETE", versioned("/estimates/e1", estimate), null);
+    var defect = body(
+      request(
+        "PUT",
+        "/defects/d1",
+        json.createObjectNode().put("projectId", "p1")
+      )
+    );
+    var schedule = body(
+      request(
+        "PUT",
+        "/schedules/s1",
+        json.createObjectNode().put("projectId", "p1").put("defectId", "d1")
+      )
+    );
+    assertThat(request("PUT", "/defects/d1", defect).statusCode()).isEqualTo(
+      409
+    );
+    var before = body(request("GET", "/defects/d1", null));
+    request("DELETE", versioned("/schedules/s1", schedule), null);
+    var after = body(request("GET", "/defects/d1", null));
+    assertThat(after.has("scheduleId")).isFalse();
+    assertThat(after.path("updatedAt")).isNotEqualTo(before.path("updatedAt"));
+    assertThat(
+      request("DELETE", versioned("/projects/p1", project), null).statusCode()
+    ).isEqualTo(204);
+  }
+
+  private java.io.BufferedReader openEvents() throws Exception {
+    var res = http.send(
+      builder(uri("/events"))
+        .header("Accept", "text/event-stream")
+        .GET()
+        .build(),
+      HttpResponse.BodyHandlers.ofInputStream()
+    );
+    assertThat(res.statusCode()).isEqualTo(200);
+    var reader = new java.io.BufferedReader(
+      new java.io.InputStreamReader(res.body(), StandardCharsets.UTF_8)
+    );
+    assertThat(reader.readLine()).isEqualTo("event:ready");
+    return reader;
+  }
+
+  private JsonNode nextChange(java.io.BufferedReader reader) throws Exception {
+    var result = CompletableFuture.supplyAsync(() -> {
+      try {
+        String line;
+        boolean change = false;
+        while ((line = reader.readLine()) != null) {
+          if (line.equals("event:change")) change = true;
+          else if (change && line.startsWith("data:")) return line.substring(5);
+        }
+        return null;
+      } catch (java.io.IOException e) {
+        throw new RuntimeException(e);
+      }
+    });
+    return json.readTree(result.get(10, java.util.concurrent.TimeUnit.SECONDS));
   }
 
   private ObjectNode project() {

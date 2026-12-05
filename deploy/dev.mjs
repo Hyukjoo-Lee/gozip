@@ -167,6 +167,31 @@ export function main(command, options = []) {
     );
     return;
   }
+  if (command === "migrate-store") {
+    if (options.some((option) => option !== "--apply") || options.length > 1)
+      throw new Error("사용법: node deploy/dev.mjs migrate-store [--apply]");
+    const report = join(
+      root,
+      "data-export",
+      `relational-${Date.now()}-${randomBytes(4).toString("hex")}.json`,
+    );
+    console.log(
+      options.includes("--apply")
+        ? "서버 입력을 중지한 상태에서 실행하세요. 최신 DB 백업 → 업무 테이블 생성 → 변환·원본 대조 → 저장소 전환을 진행합니다."
+        : "최신 DB 기록의 필드·길이·정밀도·연결 관계를 검사합니다. DB는 변경하지 않습니다.",
+    );
+    gradle(
+      [
+        "migrateStore",
+        `-PmigrationReport64=${Buffer.from(report).toString("base64url")}`,
+        `-PmigrationApply=${options.includes("--apply")}`,
+        "--no-daemon",
+      ],
+      backendEnvironment(initialize()),
+    );
+    console.log(`변환 보고서: ${report}`);
+    return;
+  }
   if (command === "import-data") {
     const fileIndex = options.indexOf("--file");
     if (

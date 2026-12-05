@@ -1,40 +1,32 @@
 # 개발 DB 구조 (Oracle)
 
-2026-12-04 기준. 개발 DB는 Docker의 Oracle Free입니다. 운영도 Oracle을 사용하며 환경·에디션은 미정입니다.
+2026-12-04 기준. 개발 DB는 Docker의 Oracle Free이며 GOZIP_DEV를 사용합니다.
 
-## erp_documents
+업무 값은 현장·견적·공정·원가·수금·하자·작업일지 등의 개별 컬럼에 저장합니다.
+[관계도와 저장 규칙](erd-relational.md), [전체 컬럼 사전](schema-relational.md),
+[참고용 DDL](schema-relational.sql), [변환·확인 방법](migrate-store.md)을 봅니다.
 
-기존 프론트 기록 모양을 유지하기 위해 컬렉션을 구분하는 공통 저장 테이블을 먼저 사용합니다.
-업무별 테이블·전용 DTO·금액 검증 등은 로그인과 업무 규칙을 붙이면서 구체화합니다.
+## 현재 저장 구조
 
-| 열 | 용도 |
-|---|---|
-| document_key (PK) | `컬렉션:기록id`. 서로 다른 컬렉션의 같은 id를 구분 |
-| collection_name | 컬렉션 이름. 조회용 인덱스 |
-| document_id | 프론트에서 사용하는 기록 id |
-| project_id | 관련 현장 id. 관련 기록 조회용 인덱스 |
-| updated_at | 클라이언트 충돌 검사에 쓰는 서버 ISO 시각 |
-| payload (CLOB) | JSON 유효성 제약 조건이 있는 본문. API에서 1MB 제한 |
-| revision | JPA `@Version`으로 검사하는 내부 버전 |
+- Flyway V1: ERP_DOCUMENTS. 이전 공통 JSON 저장소이며 변환 후에는 읽기 전용 보관 스냅샷입니다.
+- Flyway V2: ERP_ACCOUNTS. 로그인·비밀번호 해시·현재 권한. 기존 계정을 유지합니다.
+- Flyway V3: 업무·상세 23개와 ERP_STORAGE_STATE 관리 테이블. 문서 메타데이터는 ERP_RECORDS, 실제 값은 업무 컬럼에 저장합니다.
+- RelationalSchema/Codec/Store가 JSON API와 명시적 Oracle 컬럼을 변환합니다. JDBC는 Spring 트랜잭션에 참여하고 계정은 JPA를 유지합니다.
+- revision·updatedAt으로 충돌을 검사하고 연결된 하자/공정은 한 트랜잭션으로 변경합니다. 실시간 알림은 커밋 후에만 보냅니다.
+- 사진 파일은 DB 외부에 보관하고 ERP_PHOTOS와 연결 테이블에 메타데이터·순서를 저장합니다. 원본에 파일이 없는 참조는 MISSING입니다.
 
-관계는 API 서비스에서 검사합니다. 업무 기록 저장·삭제 시 해당 현장을 먼저 잠그고,
-현장 삭제와 관련 기록 삭제를 하나의 트랜잭션으로 처리합니다.
-현장 이동은 양쪽 현장을 id 순서대로 잠가 처리합니다.
-업체·설정·사용자·동기화 상태는 현장 삭제에 포함하지 않습니다.
-
-`payload`는 JSON을 직렬화한 Oracle CLOB이며 JPA `@Lob`으로 매핑합니다.
-번호 열은 VARCHAR2 CHAR 단위, revision은 NUMBER(19,0)입니다.
-기본 키 외에 `(collection_name, document_id)` 유일성 제약과 `payload IS JSON` 제약을 둡니다.
-Flyway V1으로 생성하고 JPA는 구조를 검증합니다. 업무별 테이블 정규화·외래 키는 후속 설계입니다.
+업무 변환은 최신 ERP_DOCUMENTS를 백업한 뒤 전용 CLI가 수행합니다.
+변환 실패 시 데이터와 활성화 표시는 함께 롤백하며, 생성된 Oracle DDL은 남습니다.
+기존 기록이 있는데 변환이 완료되지 않은 DB에서는 새 백엔드가 시작되지 않습니다.
+ACTIVE 이후 ERP_DOCUMENTS 변경은 트리거로 차단합니다.
 
 ## 저장 위치·프로필
 
-- `dev`: Oracle GOZIP_DEV, `127.0.0.1:1522/FREEPDB1`, Flyway 적용·구조 검증.
-- `test`: Oracle GOZIP_TEST, Flyway 적용·구조 검증. 개발 기록과 분리.
-- `prod`: Oracle 환경 변수 연결·Flyway·구조 검증. 운영 환경·계정 권한·백업은 별도 구축 필요.
-- Oracle 저장 파일은 Docker 볼륨 `gozip-dev-oracle-data`에 있습니다. 실행·이전은 `docs/oracle.md`를 봅니다.
-- 사진: DB와 별도로 `backend/data/photos/<UUID>.<확장자>`. `PHOTO_DIRECTORY`로 바꿀 수 있습니다.
+- `dev`: Oracle GOZIP_DEV, `127.0.0.1:1522/FREEPDB1`.
+- `test`: Oracle GOZIP_TEST. 가짜 데이터로 개발 기록과 분리합니다.
+- `prod`: Oracle 환경 변수를 사용합니다. 운영 환경·계정 권한·백업은 별도 구축 대상입니다.
+- DB 파일: Docker 볼륨 `gozip-dev-oracle-data`.
+- 사진 파일: `backend/data/photos/<UUID>.<확장자>`. `PHOTO_DIRECTORY`로 변경합니다.
 
-실제 데이터로 DB 구조를 바꿀 때는 백업 후 확인을 받습니다.
-DB와 사진의 자동 백업·복구 스크립트는 배포 단계에서 작성합니다.
-H2 실행·테스트 설정은 제거했습니다. 제공받을 JSON 데이터의 검증·INSERT는 별도 작업입니다.
+실행·Windows 이전 절차는 [Oracle 안내](oracle.md)를 봅니다.
+운영 DB 구조 변경은 백업과 사용자 확인 후 진행합니다.
